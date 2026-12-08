@@ -1,0 +1,835 @@
+// AcaCadToRevitExport.cs — Export ACA wall styles + wall instances via COM + NETLOAD.
+// Standalone console app called from pyRevit CAD2Revit button.
+//
+// Usage: AcaCadToRevitExport.exe <dwg_list_file> <styles_json> <walls_json>
+//                                 <doors_json> <windows_json> <fixtures_json>
+//                                 <dll_path>
+//
+// The app connects to a running ACA instance (or launches one), opens each
+// DWG, NETLOADs CadToRevitExporter.dll, runs CAD2REVITEXPORTSILENT to extract
+// wall styles + wall/door/window/fixture instances to JSON, then merges
+// results into five output files.
+//
+// Compile:
+//   csc.exe /target:exe /r:Microsoft.CSharp.dll /out:AcaCadToRevitExport.exe AcaCadToRevitExport.cs
+
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Collections.Generic;
+
+// ---------------------------------------------------------------------------
+// COM Message Filter — handles "server busy" retries automatically.
+// ---------------------------------------------------------------------------
+[ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown),
+ Guid("00000016-0000-0000-C000-000000000046")]
+public interface IMessageFilter
+{
+    [PreserveSig]
+    int HandleInComingCall(int dwCallType, IntPtr hTaskCaller,
+        int dwTickCount, IntPtr lpInterfaceInfo);
+
+    [PreserveSig]
+    int RetryRejectedCall(IntPtr hTaskCallee, int dwTickCount,
+        int dwRejectType);
+
+    [PreserveSig]
+    int MessagePending(IntPtr hTaskCallee, int dwTickCount,
+        int dwPendingType);
+}
+
+public class RetryMessageFilter : IMessageFilter
+{
+    public int HandleInComingCall(int dwCallType, IntPtr hTaskCaller,
+        int dwTickCount, IntPtr lpInterfaceInfo)
+    {
+        return 0;
+    }
+
+    public int RetryRejectedCall(IntPtr hTaskCallee, int dwTickCount,
+        int dwRejectType)
+    {
+        if (dwRejectType == 2) return 200;
+        return -1;
+    }
+
+    public int MessagePending(IntPtr hTaskCallee, int dwTickCount,
+        int dwPendingType)
+    {
+        return 2;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Main program
+// ---------------------------------------------------------------------------
+class AcaCadToRevitExport
+{
+    [DllImport("ole32.dll")]
+    static extern int CoRegisterMessageFilter(
+        IMessageFilter lpMessageFilter,
+        out IMessageFilter lplpMessageFilter);
+
+    static readonly string[] ProgIds = {
+        "AutoCAD.Application",
+        "AutoCAD.Application.25",
+        "AutoCAD.Application.25.1",
+        "AutoCAD.Application.24",
+        "AutoCAD.Application.24.3",
+    };
+
+    [STAThread]
+    static int Main(string[] args)
+    {
+        // Mode dispatch: "--inspect-fixtures" dumps MvBlockRefs only,
+        // "--inventory" runs the broad AEC inventory survey. Default mode
+        // is the full wall/door/window export.
+        if (args.Length >= 1 && args[0] == "--inspect-fixtures")
+        {
+            var rest = new string[args.Length - 1];
+            System.Array.Copy(args, 1, rest, 0, rest.Length);
+            return InspectMain(rest);
+        }
+        if (args.Length >= 1 && args[0] == "--inventory")
+        {
+            var rest = new string[args.Length - 1];
+            System.Array.Copy(args, 1, rest, 0, rest.Length);
+            return InventoryMain(rest);
+        }
+
+        Console.Title = "CTR — CAD2Revit Export";
+
+        if (args.Length < 7)
+        {
+            Console.Error.WriteLine(
+                "Usage: AcaCadToRevitExport.exe <dwg_list_file> <styles_json> " +
+                "<walls_json> <doors_json> <windows_json> <fixtures_json> " +
+                "<dll_path>");
+            Console.Error.WriteLine(
+                "   or: AcaCadToRevitExport.exe --inspect-fixtures " +
+                "<dwg_list_file> <output_text_path> <dll_path>");
+            Console.Error.WriteLine(
+                "   or: AcaCadToRevitExport.exe --inventory " +
+                "<dwg_list_file> <output_text_path> <dll_path> [sample_size]");
+            return 1;
+        }
+
+        string listFile = args[0];
+        string stylesOut = args[1];
+        string wallsOut = args[2];
+        string doorsOut = args[3];
+        string windowsOut = args[4];
+        string fixturesOut = args[5];
+        string dllPath = args[6];
+
+        if (!File.Exists(listFile))
+        {
+            Console.WriteLine("ERROR: DWG list file not found: " + listFile);
+            return 1;
+        }
+
+        if (!File.Exists(dllPath))
+        {
+            Console.WriteLine("ERROR: CadToRevitExporter.dll not found: " + dllPath);
+            Console.WriteLine("Run build.bat in the CAD2Revit.pushbutton folder first.");
+            Console.WriteLine("Press any key to close...");
+            Console.ReadKey(true);
+            return 1;
+        }
+
+        var filtered = new List<string>();
+        foreach (var line in File.ReadAllLines(listFile))
+        {
+            string trimmed = line.Trim();
+            if (trimmed.Length > 0) filtered.Add(trimmed);
+        }
+        string[] dwgFiles = filtered.ToArray();
+
+        if (dwgFiles.Length == 0)
+        {
+            Console.WriteLine("ERROR: No DWG files in list");
+            return 1;
+        }
+
+        Console.WriteLine("========================================");
+        Console.WriteLine("  CTR — CAD2Revit Export");
+        Console.WriteLine("  {0} DWG file{1} to process",
+            dwgFiles.Length, dwgFiles.Length != 1 ? "s" : "");
+        Console.WriteLine("  Using .NET DLL: " + Path.GetFileName(dllPath));
+        Console.WriteLine("========================================");
+        Console.WriteLine();
+
+        IMessageFilter oldFilter = null;
+        CoRegisterMessageFilter(new RetryMessageFilter(), out oldFilter);
+
+        // ---------------- Connect to ACA ----------------
+        Console.WriteLine("Connecting to AutoCAD Architecture...");
+        dynamic acad = null;
+        bool isNew = false;
+
+        foreach (var progId in ProgIds)
+        {
+            try { acad = Marshal.GetActiveObject(progId); break; }
+            catch { }
+        }
+
+        if (acad == null)
+        {
+            Console.WriteLine("Starting new ACA instance...");
+            foreach (var progId in ProgIds)
+            {
+                try
+                {
+                    var acadType = Type.GetTypeFromProgID(progId);
+                    if (acadType != null)
+                    {
+                        acad = Activator.CreateInstance(acadType);
+                        try { acad.Visible = false; } catch { }
+                        isNew = true;
+                        break;
+                    }
+                }
+                catch { }
+            }
+        }
+
+        if (acad == null)
+        {
+            CoRegisterMessageFilter(oldFilter, out oldFilter);
+            Console.WriteLine("ERROR: Could not connect to AutoCAD Architecture.");
+            Console.WriteLine("Press any key to close...");
+            Console.ReadKey(true);
+            return 1;
+        }
+
+        bool ready = false;
+        for (int retry = 0; retry < 120; retry++)
+        {
+            try { var docs = acad.Documents; ready = true; break; }
+            catch
+            {
+                if (retry > 0 && retry % 10 == 0)
+                    Console.WriteLine("  Waiting for ACA...");
+                Thread.Sleep(1000);
+            }
+        }
+
+        if (!ready)
+        {
+            CoRegisterMessageFilter(oldFilter, out oldFilter);
+            Console.WriteLine("ERROR: ACA did not become ready.");
+            if (isNew) try { acad.Quit(); } catch { }
+            return 1;
+        }
+
+        Console.WriteLine(isNew
+            ? "Launched new ACA instance."
+            : "Connected to running ACA instance.");
+        Console.WriteLine();
+
+        // ---------------- Process each DWG ----------------
+        bool dllLoaded = false;
+        string dllPathEsc = dllPath.Replace("\\", "/");
+        int pid = System.Diagnostics.Process.GetCurrentProcess().Id;
+        int successCount = 0;
+        int failCount = 0;
+        var allStyleFragments = new List<string>();
+        var allWallFragments = new List<string>();
+        var allDoorFragments = new List<string>();
+        var allWindowFragments = new List<string>();
+        var allFixtureFragments = new List<string>();
+
+        try
+        {
+            for (int i = 0; i < dwgFiles.Length; i++)
+            {
+                string dwgPath = dwgFiles[i];
+                string dwgName = Path.GetFileName(dwgPath);
+                // Use DLL-adjacent paths so both this exe and the DLL
+                // (hosted by ACA) resolve to the exact same location.
+                // Avoids TEMP-redirection mismatches between processes.
+                string dllDir = Path.GetDirectoryName(Path.GetFullPath(dllPath));
+                string markerPath = Path.Combine(dllDir,
+                    "ctr_cad2revit_" + pid + ".done");
+                string tempStylesJson = Path.Combine(dllDir,
+                    "ctr_cad2revit_styles_" + pid + ".json");
+                string tempWallsJson = Path.Combine(dllDir,
+                    "ctr_cad2revit_walls_" + pid + ".json");
+                string tempDoorsJson = Path.Combine(dllDir,
+                    "ctr_cad2revit_doors_" + pid + ".json");
+                string tempWindowsJson = Path.Combine(dllDir,
+                    "ctr_cad2revit_windows_" + pid + ".json");
+                string tempFixturesJson = Path.Combine(dllDir,
+                    "ctr_cad2revit_fixtures_" + pid + ".json");
+                string configPath = Path.Combine(dllDir,
+                    "ctr_cad2revit_config.txt");
+
+                Console.WriteLine("[{0}/{1}] {2}", i + 1, dwgFiles.Length, dwgName);
+
+                if (File.Exists(markerPath)) File.Delete(markerPath);
+                if (File.Exists(tempStylesJson)) File.Delete(tempStylesJson);
+                if (File.Exists(tempWallsJson)) File.Delete(tempWallsJson);
+                if (File.Exists(tempDoorsJson)) File.Delete(tempDoorsJson);
+                if (File.Exists(tempWindowsJson)) File.Delete(tempWindowsJson);
+                if (File.Exists(tempFixturesJson)) File.Delete(tempFixturesJson);
+                if (File.Exists(configPath)) File.Delete(configPath);
+
+                dynamic doc = null;
+                try
+                {
+                    doc = acad.Documents.Open(dwgPath, true); // read-only
+                    Thread.Sleep(2000);
+
+                    File.WriteAllText(configPath,
+                        tempStylesJson + "\n" +
+                        tempWallsJson + "\n" +
+                        tempDoorsJson + "\n" +
+                        tempWindowsJson + "\n" +
+                        markerPath + "\n" +
+                        tempFixturesJson + "\n");
+
+                    if (!dllLoaded)
+                    {
+                        Console.WriteLine("  Loading CadToRevitExporter.dll...");
+                        string netloadCmd = string.Format(
+                            "(command \"_NETLOAD\" \"{0}\")\n", dllPathEsc);
+                        doc.SendCommand(netloadCmd);
+                        Thread.Sleep(3000);
+                        dllLoaded = true;
+                    }
+
+                    doc.SendCommand("CAD2REVITEXPORTSILENT\n");
+
+                    double elapsed = 0;
+                    while (!File.Exists(markerPath) && elapsed < 120)
+                    {
+                        Thread.Sleep(500);
+                        elapsed += 0.5;
+                    }
+
+                    if (!File.Exists(markerPath))
+                    {
+                        Console.WriteLine("  TIMEOUT waiting for export.");
+                        failCount++;
+                        continue;
+                    }
+
+                    string marker = File.ReadAllText(markerPath).Trim();
+                    Console.WriteLine("  Export counts (styles,walls,doors,windows) = " + marker);
+
+                    GrabFragment(tempStylesJson, allStyleFragments);
+                    GrabFragment(tempWallsJson, allWallFragments);
+                    GrabFragment(tempDoorsJson, allDoorFragments);
+                    GrabFragment(tempWindowsJson, allWindowFragments);
+                    GrabFragment(tempFixturesJson, allFixtureFragments);
+
+                    File.Delete(markerPath);
+                    if (File.Exists(configPath)) File.Delete(configPath);
+                    successCount++;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("  ERROR: {0}",
+                        ex.Message.Replace("\n", " ").Replace("\r", ""));
+                    failCount++;
+                }
+                finally
+                {
+                    if (doc != null)
+                        try { doc.Close(false); } catch { }
+                }
+            }
+        }
+        finally
+        {
+            if (isNew)
+                try { acad.Quit(); Console.WriteLine("Closed ACA instance."); }
+                catch { }
+            CoRegisterMessageFilter(oldFilter, out oldFilter);
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("Merging results...");
+
+        try
+        {
+            MergeJsonFiles(allStyleFragments, stylesOut, "wallStyles", dwgFiles.Length);
+            MergeJsonFiles(allWallFragments, wallsOut, "wallInstances", dwgFiles.Length);
+            MergeJsonFiles(allDoorFragments, doorsOut, "doors", dwgFiles.Length);
+            MergeJsonFiles(allWindowFragments, windowsOut, "windows", dwgFiles.Length);
+            MergeJsonFiles(allFixtureFragments, fixturesOut, "fixtures", dwgFiles.Length);
+            Console.WriteLine("Styles:   " + stylesOut);
+            Console.WriteLine("Walls:    " + wallsOut);
+            Console.WriteLine("Doors:    " + doorsOut);
+            Console.WriteLine("Windows:  " + windowsOut);
+            Console.WriteLine("Fixtures: " + fixturesOut);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("ERROR writing output: " + ex.Message);
+            failCount++;
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("========================================");
+        Console.WriteLine("  EXPORT COMPLETE");
+        Console.WriteLine("========================================");
+        Console.WriteLine("  Files processed: {0}/{1}", successCount, dwgFiles.Length);
+        if (failCount > 0) Console.WriteLine("  Failed: {0}", failCount);
+        Console.WriteLine("========================================");
+        Console.WriteLine();
+        Console.WriteLine("Press any key to close...");
+        Console.ReadKey(true);
+
+        return failCount > 0 ? 1 : 0;
+    }
+
+    // ---------------------------------------------------------------------
+    // InspectMain — runs CAD2REVITINSPECTFIXTURES against ONE DWG and
+    // writes a human-readable text dump of every MultiViewBlockReference.
+    // ---------------------------------------------------------------------
+    static int InspectMain(string[] args)
+    {
+        Console.Title = "CTR — Inspect Fixtures";
+
+        if (args.Length < 3)
+        {
+            Console.Error.WriteLine(
+                "Usage: AcaCadToRevitExport.exe --inspect-fixtures " +
+                "<dwg_list_file> <output_text_path> <dll_path>");
+            return 1;
+        }
+        string listFile = args[0];
+        string outputText = args[1];
+        string dllPath = args[2];
+
+        if (!File.Exists(listFile))
+        {
+            Console.WriteLine("ERROR: DWG list file not found: " + listFile);
+            return 1;
+        }
+        if (!File.Exists(dllPath))
+        {
+            Console.WriteLine("ERROR: CadToRevitExporter.dll not found: " + dllPath);
+            Console.WriteLine("Run build.bat in the Cad2Revit.pushbutton folder first.");
+            Console.WriteLine("Press any key to close...");
+            Console.ReadKey(true);
+            return 1;
+        }
+
+        var filtered = new List<string>();
+        foreach (var line in File.ReadAllLines(listFile))
+        {
+            string trimmed = line.Trim();
+            if (trimmed.Length > 0) filtered.Add(trimmed);
+        }
+        if (filtered.Count == 0)
+        {
+            Console.WriteLine("ERROR: No DWG files in list");
+            return 1;
+        }
+        string dwgPath = filtered[0];  // inspect first DWG only
+
+        Console.WriteLine("========================================");
+        Console.WriteLine("  CTR — Inspect MV Block Fixtures");
+        Console.WriteLine("  " + Path.GetFileName(dwgPath));
+        Console.WriteLine("========================================");
+        Console.WriteLine();
+
+        IMessageFilter oldFilter = null;
+        CoRegisterMessageFilter(new RetryMessageFilter(), out oldFilter);
+
+        Console.WriteLine("Connecting to AutoCAD Architecture...");
+        dynamic acad = null;
+        bool isNew = false;
+        foreach (var progId in ProgIds)
+        {
+            try { acad = Marshal.GetActiveObject(progId); break; }
+            catch { }
+        }
+        if (acad == null)
+        {
+            Console.WriteLine("Starting new ACA instance...");
+            foreach (var progId in ProgIds)
+            {
+                try
+                {
+                    var acadType = Type.GetTypeFromProgID(progId);
+                    if (acadType != null)
+                    {
+                        acad = Activator.CreateInstance(acadType);
+                        try { acad.Visible = false; } catch { }
+                        isNew = true;
+                        break;
+                    }
+                }
+                catch { }
+            }
+        }
+        if (acad == null)
+        {
+            CoRegisterMessageFilter(oldFilter, out oldFilter);
+            Console.WriteLine("ERROR: Could not connect to ACA.");
+            Console.WriteLine("Press any key to close...");
+            Console.ReadKey(true);
+            return 1;
+        }
+
+        bool ready = false;
+        for (int retry = 0; retry < 120; retry++)
+        {
+            try { var docs = acad.Documents; ready = true; break; }
+            catch
+            {
+                if (retry > 0 && retry % 10 == 0)
+                    Console.WriteLine("  Waiting for ACA...");
+                Thread.Sleep(1000);
+            }
+        }
+        if (!ready)
+        {
+            CoRegisterMessageFilter(oldFilter, out oldFilter);
+            Console.WriteLine("ERROR: ACA did not become ready.");
+            if (isNew) try { acad.Quit(); } catch { }
+            return 1;
+        }
+
+        Console.WriteLine(isNew
+            ? "Launched new ACA instance."
+            : "Connected to running ACA instance.");
+        Console.WriteLine();
+
+        int pid = System.Diagnostics.Process.GetCurrentProcess().Id;
+        string dllDir = Path.GetDirectoryName(Path.GetFullPath(dllPath));
+        string markerPath = Path.Combine(dllDir,
+            "ctr_cad2revit_inspect_" + pid + ".done");
+        string configPath = Path.Combine(dllDir,
+            "ctr_cad2revit_inspect_config.txt");
+
+        if (File.Exists(markerPath)) File.Delete(markerPath);
+        if (File.Exists(configPath)) File.Delete(configPath);
+
+        dynamic doc = null;
+        int exitCode = 0;
+        try
+        {
+            doc = acad.Documents.Open(dwgPath, true);
+            Thread.Sleep(2000);
+
+            File.WriteAllText(configPath, outputText + "\n" + markerPath + "\n");
+
+            string dllPathEsc = dllPath.Replace("\\", "/");
+            Console.WriteLine("Loading CadToRevitExporter.dll...");
+            doc.SendCommand(string.Format(
+                "(command \"_NETLOAD\" \"{0}\")\n", dllPathEsc));
+            Thread.Sleep(3000);
+
+            doc.SendCommand("CAD2REVITINSPECTFIXTURES\n");
+
+            double elapsed = 0;
+            while (!File.Exists(markerPath) && elapsed < 120)
+            {
+                Thread.Sleep(500);
+                elapsed += 0.5;
+            }
+
+            if (!File.Exists(markerPath))
+            {
+                Console.WriteLine("TIMEOUT waiting for inspect command.");
+                exitCode = 1;
+            }
+            else
+            {
+                string marker = File.ReadAllText(markerPath).Trim();
+                Console.WriteLine("MvBlockRef count: " + marker);
+                Console.WriteLine("Output: " + outputText);
+                File.Delete(markerPath);
+                if (File.Exists(configPath)) File.Delete(configPath);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("ERROR: " + ex.Message);
+            exitCode = 1;
+        }
+        finally
+        {
+            if (doc != null)
+                try { doc.Close(false); } catch { }
+            if (isNew)
+                try { acad.Quit(); Console.WriteLine("Closed ACA instance."); }
+                catch { }
+            CoRegisterMessageFilter(oldFilter, out oldFilter);
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("========================================");
+        Console.WriteLine("  INSPECTION COMPLETE");
+        Console.WriteLine("========================================");
+        Console.WriteLine();
+        Console.WriteLine("Press any key to close...");
+        Console.ReadKey(true);
+        return exitCode;
+    }
+
+    // ---------------------------------------------------------------------
+    // InventoryMain — runs CAD2REVITINVENTORY against ONE DWG and writes
+    // a single human-readable text dump (NOD tally + ModelSpace tally +
+    // first-N samples of every AEC type, MvBlockRefs excluded).
+    // ---------------------------------------------------------------------
+    static int InventoryMain(string[] args)
+    {
+        Console.Title = "CTR — Inventory AEC";
+
+        if (args.Length < 3)
+        {
+            Console.Error.WriteLine(
+                "Usage: AcaCadToRevitExport.exe --inventory " +
+                "<dwg_list_file> <output_text_path> <dll_path> [sample_size]");
+            return 1;
+        }
+        string listFile = args[0];
+        string outputText = args[1];
+        string dllPath = args[2];
+        int sampleSize = 3;
+        int parsed;
+        if (args.Length >= 4 && int.TryParse(args[3], out parsed) && parsed > 0)
+            sampleSize = parsed;
+
+        if (!File.Exists(listFile))
+        {
+            Console.WriteLine("ERROR: DWG list file not found: " + listFile);
+            return 1;
+        }
+        if (!File.Exists(dllPath))
+        {
+            Console.WriteLine("ERROR: CadToRevitExporter.dll not found: " + dllPath);
+            Console.WriteLine("Run build.bat in the Cad2Revit.pushbutton folder first.");
+            Console.WriteLine("Press any key to close...");
+            Console.ReadKey(true);
+            return 1;
+        }
+
+        var filtered = new List<string>();
+        foreach (var line in File.ReadAllLines(listFile))
+        {
+            string trimmed = line.Trim();
+            if (trimmed.Length > 0) filtered.Add(trimmed);
+        }
+        if (filtered.Count == 0)
+        {
+            Console.WriteLine("ERROR: No DWG files in list");
+            return 1;
+        }
+        string dwgPath = filtered[0];
+
+        Console.WriteLine("========================================");
+        Console.WriteLine("  CTR — Inventory AEC Content");
+        Console.WriteLine("  " + Path.GetFileName(dwgPath));
+        Console.WriteLine("  Sample size: " + sampleSize + " per type");
+        Console.WriteLine("========================================");
+        Console.WriteLine();
+
+        IMessageFilter oldFilter = null;
+        CoRegisterMessageFilter(new RetryMessageFilter(), out oldFilter);
+
+        Console.WriteLine("Connecting to AutoCAD Architecture...");
+        dynamic acad = null;
+        bool isNew = false;
+        foreach (var progId in ProgIds)
+        {
+            try { acad = Marshal.GetActiveObject(progId); break; }
+            catch { }
+        }
+        if (acad == null)
+        {
+            Console.WriteLine("Starting new ACA instance...");
+            foreach (var progId in ProgIds)
+            {
+                try
+                {
+                    var acadType = Type.GetTypeFromProgID(progId);
+                    if (acadType != null)
+                    {
+                        acad = Activator.CreateInstance(acadType);
+                        try { acad.Visible = false; } catch { }
+                        isNew = true;
+                        break;
+                    }
+                }
+                catch { }
+            }
+        }
+        if (acad == null)
+        {
+            CoRegisterMessageFilter(oldFilter, out oldFilter);
+            Console.WriteLine("ERROR: Could not connect to ACA.");
+            Console.WriteLine("Press any key to close...");
+            Console.ReadKey(true);
+            return 1;
+        }
+
+        bool ready = false;
+        for (int retry = 0; retry < 120; retry++)
+        {
+            try { var docs = acad.Documents; ready = true; break; }
+            catch
+            {
+                if (retry > 0 && retry % 10 == 0)
+                    Console.WriteLine("  Waiting for ACA...");
+                Thread.Sleep(1000);
+            }
+        }
+        if (!ready)
+        {
+            CoRegisterMessageFilter(oldFilter, out oldFilter);
+            Console.WriteLine("ERROR: ACA did not become ready.");
+            if (isNew) try { acad.Quit(); } catch { }
+            return 1;
+        }
+
+        Console.WriteLine(isNew
+            ? "Launched new ACA instance."
+            : "Connected to running ACA instance.");
+        Console.WriteLine();
+
+        int pid = System.Diagnostics.Process.GetCurrentProcess().Id;
+        string dllDir = Path.GetDirectoryName(Path.GetFullPath(dllPath));
+        string markerPath = Path.Combine(dllDir,
+            "ctr_cad2revit_inventory_" + pid + ".done");
+        string configPath = Path.Combine(dllDir,
+            "ctr_cad2revit_inventory_config.txt");
+
+        if (File.Exists(markerPath)) File.Delete(markerPath);
+        if (File.Exists(configPath)) File.Delete(configPath);
+
+        dynamic doc = null;
+        int exitCode = 0;
+        try
+        {
+            doc = acad.Documents.Open(dwgPath, true);
+            Thread.Sleep(2000);
+
+            File.WriteAllText(configPath,
+                outputText + "\n" + markerPath + "\n" + sampleSize + "\n");
+
+            string dllPathEsc = dllPath.Replace("\\", "/");
+            Console.WriteLine("Loading CadToRevitExporter.dll...");
+            doc.SendCommand(string.Format(
+                "(command \"_NETLOAD\" \"{0}\")\n", dllPathEsc));
+            Thread.Sleep(3000);
+
+            doc.SendCommand("CAD2REVITINVENTORY\n");
+
+            double elapsed = 0;
+            while (!File.Exists(markerPath) && elapsed < 240)
+            {
+                Thread.Sleep(500);
+                elapsed += 0.5;
+            }
+
+            if (!File.Exists(markerPath))
+            {
+                Console.WriteLine("TIMEOUT waiting for inventory command.");
+                exitCode = 1;
+            }
+            else
+            {
+                string marker = File.ReadAllText(markerPath).Trim();
+                Console.WriteLine("Result (dicts,entities,samples): " + marker);
+                Console.WriteLine("Output: " + outputText);
+                File.Delete(markerPath);
+                if (File.Exists(configPath)) File.Delete(configPath);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("ERROR: " + ex.Message);
+            exitCode = 1;
+        }
+        finally
+        {
+            if (doc != null)
+                try { doc.Close(false); } catch { }
+            if (isNew)
+                try { acad.Quit(); Console.WriteLine("Closed ACA instance."); }
+                catch { }
+            CoRegisterMessageFilter(oldFilter, out oldFilter);
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("========================================");
+        Console.WriteLine("  INVENTORY COMPLETE");
+        Console.WriteLine("========================================");
+        Console.WriteLine();
+        Console.WriteLine("Press any key to close...");
+        Console.ReadKey(true);
+        return exitCode;
+    }
+
+    static void GrabFragment(string path, List<string> fragments)
+    {
+        if (!File.Exists(path)) return;
+        string frag = File.ReadAllText(path).Trim();
+        if (frag.Length > 2) fragments.Add(frag);
+        try { File.Delete(path); } catch { }
+    }
+
+    /// <summary>
+    /// Merge JSON fragments (each {"source","file","ARRAY":[...]}).
+    /// Output combines all ARRAY contents into one.
+    /// </summary>
+    static void MergeJsonFiles(List<string> fragments, string outputPath,
+        string arrayKey, int totalFiles)
+    {
+        var allItems = new List<string>();
+        string quotedKey = "\"" + arrayKey + "\"";
+
+        foreach (var fragment in fragments)
+        {
+            int idx = fragment.IndexOf(quotedKey);
+            if (idx < 0) continue;
+
+            int bracketStart = fragment.IndexOf('[', idx);
+            if (bracketStart < 0) continue;
+
+            int depth = 0;
+            int bracketEnd = -1;
+            for (int i = bracketStart; i < fragment.Length; i++)
+            {
+                if (fragment[i] == '[') depth++;
+                else if (fragment[i] == ']')
+                {
+                    depth--;
+                    if (depth == 0) { bracketEnd = i; break; }
+                }
+            }
+
+            if (bracketEnd < 0) continue;
+
+            string arrayContent = fragment.Substring(
+                bracketStart + 1, bracketEnd - bracketStart - 1).Trim();
+            if (arrayContent.Length > 0) allItems.Add(arrayContent);
+        }
+
+        using (var sw = new StreamWriter(outputPath, false,
+            new System.Text.UTF8Encoding(false)))
+        {
+            sw.WriteLine("{");
+            sw.WriteLine("  \"source\": \"AutoCAD Architecture 2025\",");
+            sw.WriteLine("  \"units\": \"Inches\",");
+            sw.WriteLine("  \"fileCount\": {0},", totalFiles);
+            sw.WriteLine("  \"{0}\": [", arrayKey);
+            for (int i = 0; i < allItems.Count; i++)
+            {
+                sw.Write("    ");
+                sw.Write(allItems[i]);
+                if (i < allItems.Count - 1) sw.Write(",");
+                sw.WriteLine();
+            }
+            sw.WriteLine("  ]");
+            sw.WriteLine("}");
+        }
+    }
+}

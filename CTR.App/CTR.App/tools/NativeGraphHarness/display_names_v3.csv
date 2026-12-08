@@ -1,0 +1,9 @@
+Notes,choice,Other, CONDITION
+"a, quoted note","Plan ""A"" Standard",x,STR-PLAN:Standard
+"multi
+line note",Deck 12 x 12,,EXT-DECK:12x12
+,Ignored (no condition),,
+,"Elevation B",,STR-ELEV:B
+matches no value,Ghost,,STR-ELEV:Z
+,Unknown option,,NOPE-CODE:x
+,,,STR-ELEV:C

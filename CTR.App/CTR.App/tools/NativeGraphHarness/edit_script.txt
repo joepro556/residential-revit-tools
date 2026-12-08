@@ -1,0 +1,46 @@
+# Scripted connection edits against registry_layout.json (7 stored connections, 6 drawable).
+expect-connections 7
+# value -> value: default connection into a free input port
+connect STR-PLAN:1 EXT-DECK:0
+expect-connections 8
+# value -> node-level: auto-dependent; REPLACES conn-5 (same node-level input port, web splice)
+connect STR-ELEV:1 ELC-LIGHT:node
+expect-connections 8
+# node-level output -> value-level input is refused (web rule)
+connect STR-ELEV:node CAB-KIT:0
+expect-connections 8
+# same input port again: replaces the connection made above
+connect STR-PLAN:0 EXT-DECK:0
+expect-connections 8
+# dependent cycle: CAB-KIT depends on STR-ELEV, so STR-ELEV must not depend on CAB-KIT
+connect CAB-KIT:0 STR-ELEV:node
+expect-connections 8
+# type change on an existing connection, then delete it
+kind conn-4 and
+delete conn-4
+expect-connections 7
+undo
+expect-connections 8
+undo
+undo
+undo
+undo
+expect-connections 7
+redo
+expect-connections 8
+# disconnect everything at EXT-DECK value 1 input (conn-2 + conn-3)
+disconnect EXT-DECK:1 in
+expect-connections 6
+# node menu Disconnect All: CAB-KIT touches conn-1/4/6 and the dangling conn-7
+disconnect-node CAB-KIT
+expect-connections 2
+undo
+expect-connections 6
+# multi-select Disconnect All; EXT-DECK's only remaining wire is shared with STR-PLAN
+disconnect-node STR-PLAN EXT-DECK
+expect-connections 4
+# a node with nothing attached: no-op, no undo snapshot
+disconnect-node EXT-DECK
+expect-connections 4
+undo
+expect-connections 6

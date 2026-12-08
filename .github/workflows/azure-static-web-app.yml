@@ -1,0 +1,35 @@
+name: Deploy to Azure Static Web App
+
+# Carried over from the old pyRevit repo, where this lived at
+# .github/workflows/azure-static-web-app.yml. Three things had to change for
+# CT-Revit: the branch is master (not main), and the site now sits at deploy/
+# rather than BIMaire.extension/deploy/.
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'deploy/**'
+      - '.github/workflows/azure-static-web-app.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Azure Static Web App
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          # Repo secret. Azure portal -> the Static Web App -> Overview ->
+          # "Manage deployment token". Secrets do NOT carry across repos, so
+          # this has to be added to Bimaire/CT-Revit even though the same token
+          # was already set on the old repo.
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_TOKEN }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: "upload"
+          app_location: "deploy"
+          api_location: "deploy/api"
+          output_location: ""
+          skip_app_build: true

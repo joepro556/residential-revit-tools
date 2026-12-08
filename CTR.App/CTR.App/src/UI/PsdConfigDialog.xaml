@@ -1,0 +1,174 @@
+<Window x:Class="CTR.App.UI.PsdConfigDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CT | Revit — PSD Names"
+        Width="780" Height="430"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80"/>
+            <Setter Property="Padding"  Value="10,4"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   x:Name="HeaderLabel"
+                   TextWrapping="Wrap"
+                   Foreground="#444"
+                   Margin="0,0,0,10"
+                   Text="ACA property-set definition + field names CAD2Revit reads from. DOORS/WINDOWS: Style comes from the opening's top-level styleName; only Size is configurable — pick ONE Size Field (combined, e.g. Width&amp;Height_Inches), OR BOTH Width + Height Fields (concatenated, e.g. 48 + 60 → &quot;4860&quot;; if filled they win over Size Field). FIXTURES (MV blocks): the map key is the value of the PSD field named in the Size Field column (default MVBlockStyles_CM:Name); Width/Height don't apply."/>
+
+        <!-- Headers -->
+        <Grid Grid.Row="1" Margin="0,4,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="90"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Category" FontWeight="Bold"
+                       VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="PSD Name" FontWeight="Bold"
+                       VerticalAlignment="Center" Margin="6,0,0,0"/>
+            <TextBlock Grid.Column="2" Text="Size Field" FontWeight="Bold"
+                       VerticalAlignment="Center" Margin="6,0,0,0"
+                       ToolTip="Single combined size field (e.g. &quot;WidthHeight&quot; → &quot;3612&quot;). Used only when Width Field + Height Field are both empty."/>
+            <TextBlock Grid.Column="3" Text="Width Field" FontWeight="Bold"
+                       VerticalAlignment="Center" Margin="6,0,0,0"
+                       Foreground="#0097BC"
+                       ToolTip="Optional. Fill in along with Height Field to concatenate them into the lookup key."/>
+            <TextBlock Grid.Column="4" Text="Height Field" FontWeight="Bold"
+                       VerticalAlignment="Center" Margin="6,0,0,0"
+                       Foreground="#0097BC"
+                       ToolTip="Optional. Fill in along with Width Field to concatenate them into the lookup key."/>
+        </Grid>
+
+        <!-- Doors -->
+        <Grid Grid.Row="2" Margin="0,4,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="90"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Doors"
+                       VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" x:Name="DoorsPsd"
+                     Height="26" Margin="6,0,0,0"
+                     VerticalContentAlignment="Center"/>
+            <TextBox Grid.Column="2" x:Name="DoorsSizeField"
+                     Height="26" Margin="6,0,0,0"
+                     VerticalContentAlignment="Center"/>
+            <TextBox Grid.Column="3" x:Name="DoorsWidthField"
+                     Height="26" Margin="6,0,0,0"
+                     VerticalContentAlignment="Center"/>
+            <TextBox Grid.Column="4" x:Name="DoorsHeightField"
+                     Height="26" Margin="6,0,0,0"
+                     VerticalContentAlignment="Center"/>
+        </Grid>
+
+        <!-- Windows -->
+        <Grid Grid.Row="3" Margin="0,4,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="90"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Windows"
+                       VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" x:Name="WindowsPsd"
+                     Height="26" Margin="6,0,0,0"
+                     VerticalContentAlignment="Center"/>
+            <TextBox Grid.Column="2" x:Name="WindowsSizeField"
+                     Height="26" Margin="6,0,0,0"
+                     VerticalContentAlignment="Center"/>
+            <TextBox Grid.Column="3" x:Name="WindowsWidthField"
+                     Height="26" Margin="6,0,0,0"
+                     VerticalContentAlignment="Center"/>
+            <TextBox Grid.Column="4" x:Name="WindowsHeightField"
+                     Height="26" Margin="6,0,0,0"
+                     VerticalContentAlignment="Center"/>
+        </Grid>
+
+        <!-- Fixtures -->
+        <Grid Grid.Row="4" Margin="0,4,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="90"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Fixtures"
+                       VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" x:Name="FixturesPsd"
+                     Height="26" Margin="6,0,0,0"
+                     VerticalContentAlignment="Center"
+                     ToolTip="Property-set definition on each MV block (default MVBlockStyles_CM)."/>
+            <TextBox Grid.Column="2" x:Name="FixturesKeyField"
+                     Height="26" Margin="6,0,0,0"
+                     VerticalContentAlignment="Center"
+                     ToolTip="The PSD property whose value is the fixture map key (default Name)."/>
+            <TextBlock Grid.Column="3" Grid.ColumnSpan="2"
+                       Text="(width / height not used for fixtures)"
+                       Foreground="#999" FontStyle="Italic"
+                       VerticalAlignment="Center" Margin="10,0,0,0"/>
+        </Grid>
+
+        <TextBlock Grid.Row="5" Margin="0,10,0,0" Foreground="#666"
+                   TextWrapping="Wrap"
+                   Text="Tip: open one of your DWGs to see the exact PSD + field names that contain the data needed for width/height (or the fixture key)."/>
+
+        <TextBlock Grid.Row="6"
+                   x:Name="StatusLabel"
+                   VerticalAlignment="Bottom"
+                   Foreground="#666"
+                   Margin="0,8,0,0"/>
+
+        <StackPanel Grid.Row="7"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,12,0,0">
+            <Button x:Name="ResetButton"
+                    Content="Reset to Defaults"
+                    Width="140"
+                    Height="28"
+                    Click="Reset_Click"/>
+            <Button x:Name="SaveButton"
+                    Content="Save"
+                    Width="90"
+                    Height="28"
+                    Margin="6,0,0,0"
+                    IsDefault="True"
+                    Click="Save_Click"/>
+            <Button x:Name="CancelButton"
+                    Content="Cancel"
+                    Width="80"
+                    Height="28"
+                    Margin="6,0,0,0"
+                    IsCancel="True"
+                    Click="Cancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

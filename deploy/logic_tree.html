@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTR Logic Tree</title>
+    <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="logic_tree.css">
+    <script src="common.js"></script>
+    <script src="shared_cache.js"></script>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-screen">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Loading Logic Tree...</div>
+</div>
+
+<!-- Main Application -->
+<div id="app" class="app-container" style="display: none;">
+
+    <!-- Tab Navigation -->
+    <div class="tab-bar">
+        <button class="tab-button" onclick="CTRCache.navigateToTab('option_graph_editor.html')">
+            🔗 Graph Visualizer
+        </button>
+        <button class="tab-button active">
+            🌳 Logic Tree
+        </button>
+        <button class="tab-button" onclick="CTRCache.navigateToTab('database_manager.html')">
+            📊 Database Manager
+        </button>
+        <div class="tab-spacer"></div>
+        <div class="theme-toggle">
+            <span class="theme-icon">&#9728;&#65039;</span>
+            <div class="theme-toggle-switch" onclick="toggleTheme()"></div>
+            <span class="theme-icon">&#127769;</span>
+        </div>
+    </div>
+
+    <!-- Main Content - Two Panel Layout -->
+    <div class="main-content">
+
+        <!-- Left Panel: Available Options -->
+        <div class="panel available-panel">
+            <div class="panel-header">
+                <h3>Available Options</h3>
+                <div class="panel-actions">
+                    <button class="btn-sm btn-primary" onclick="openCreateModal()">+ Option</button>
+                    <button class="btn-sm btn-sub" onclick="openCreateSubOptionModal()">+ Sub</button>
+                </div>
+            </div>
+            <div class="search-box">
+                <input type="text" id="search-input" placeholder="Search options..." oninput="filterAvailable(this.value)">
+            </div>
+            <div class="available-list" id="available-list">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Resize Handle -->
+        <div class="resize-handle" id="resize-handle"></div>
+
+        <!-- Right Panel: Dependency Tree -->
+        <div class="panel tree-panel">
+            <div class="panel-header">
+                <h3>Dependency Tree</h3>
+                <div class="panel-actions">
+                    <button class="btn-sm" onclick="expandAll()">Expand All</button>
+                    <button class="btn-sm" onclick="collapseAll()">Collapse All</button>
+                </div>
+            </div>
+            <div class="parent-indicator" id="parent-indicator">
+                <span>Adding children to: <strong id="parent-label"></strong></span>
+                <button class="clear-btn" onclick="clearParentSelection()" title="Clear selection">&times;</button>
+            </div>
+            <div class="tree-content" id="tree-content">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Save Bar -->
+    <div class="save-bar">
+        <div class="save-bar-actions">
+            <button class="btn-sm" id="btn-load-tree" onclick="loadFromModel()">Load from Model</button>
+            <button class="btn-sm btn-primary" id="btn-save-tree" onclick="saveToModel()" disabled>Save to Model</button>
+        </div>
+        <div class="save-bar-info" id="save-status">No unsaved changes</div>
+    </div>
+
+</div>
+
+<!-- Edit Modal -->
+<div id="edit-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeEditModal()">
+    <div class="modal">
+        <h2 id="modal-title">Edit Option</h2>
+        <div id="modal-content">
+            <!-- Populated by JS -->
+        </div>
+        <div class="modal-actions">
+            <div class="delete-side">
+                <button class="btn-danger" id="modal-delete-btn" onclick="deleteCurrentOption()">Delete</button>
+            </div>
+            <button class="btn-secondary" onclick="closeEditModal()">Cancel</button>
+            <button class="btn-primary" onclick="saveEditModal()">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Required Value Picker Modal -->
+<div id="required-value-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeRequiredValuePicker()">
+    <div class="modal" style="width:320px;">
+        <h2 id="required-value-title">Which value is required?</h2>
+        <div id="required-value-list" class="required-value-list">
+            <!-- Populated by JS -->
+        </div>
+        <div class="modal-actions">
+            <button class="btn-secondary" onclick="closeRequiredValuePicker()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script src="logic_tree.js"></script>
+
+</body>
+</html>

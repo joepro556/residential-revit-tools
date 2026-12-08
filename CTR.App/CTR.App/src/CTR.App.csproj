@@ -1,0 +1,147 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+
+    <!-- Versioning is centralized in ..\..\..\Directory.Build.props
+         (the CtrVersion property). Do not set Version here. -->
+
+    <UseWPF>true</UseWPF>
+    <!-- WinForms enabled alongside WPF so the Font Match dialog can use the
+         native System.Windows.Forms.ColorDialog (the standard Windows color
+         picker). WinForms ships in the same Microsoft.WindowsDesktop.App
+         runtime WPF already requires — no extra binaries to deploy. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>CTR.App</AssemblyName>
+    <RootNamespace>CTR.App</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <RevitApiPath>C:\Program Files\Autodesk\Revit 2025</RevitApiPath>
+    <RevitVersion>2025</RevitVersion>
+
+    <!-- NuGet managed DLLs (Nodify, gong) copy to output. Revit refs have
+         <Private>false</Private> so they won't be copied even with this on. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+  </PropertyGroup>
+
+  <!-- Reference Core (the foundation library) -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\CTR.Core\CTR.Core\src\CTR.Core.csproj" />
+  </ItemGroup>
+
+  <!-- UseWindowsForms auto-adds System.Windows.Forms + System.Drawing to
+       implicit usings. Both collide with existing types across the codebase
+       (View, Orientation, HorizontalAlignment, Image, Color, …). We only use
+       WinForms in one place (the color picker in FontMatchDialog) and qualify
+       it fully there, so kill the implicit pulls. -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <!-- No MSAL any more: the sign-in was removed 2026-12-08. -->
+  <ItemGroup>
+    <!-- Nodify: MIT WPF node-editor controls for the native Logic Graph tab
+         (spike 2026-09-20). Pinned: 7.x still ships breaking changes between minors. -->
+    <PackageReference Include="Nodify" Version="7.3.0" />
+    <!-- gong-wpf-dragdrop: BSD-3 drag-and-drop framework for ItemsControls — the
+         Logic Tree tab's drag from the Available list / re-parent inside the tree.
+         Notice: Resources\Licenses\Native-Logic-Graph-THIRD-PARTY-NOTICES.txt -->
+    <PackageReference Include="gong-wpf-dragdrop" Version="4.0.0" />
+  </ItemGroup>
+
+  <!-- The offline Native Graph harness (tools/NativeGraphHarness) drives the
+       internal graph session / reader / writer directly. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="NativeGraphHarness" />
+  </ItemGroup>
+
+  <!-- Revit API (do not copy to output — Revit loads its own copy) -->
+  <ItemGroup>
+    <Reference Include="RevitAPI">
+      <HintPath>$(RevitApiPath)\RevitAPI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="RevitAPIUI">
+      <HintPath>$(RevitApiPath)\RevitAPIUI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- AdWindows = Autodesk.Windows ribbon API (undocumented but the only
+         way to add buttons to Revit's contextual tabs, e.g. "Modify | Model
+         Groups"). Used by ContextualRibbonHelper. -->
+    <Reference Include="AdWindows">
+      <HintPath>$(RevitApiPath)\AdWindows.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UIFramework">
+      <HintPath>$(RevitApiPath)\UIFramework.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- Resources (icons) copied to output folder -->
+  <ItemGroup>
+    <None Include="Resources\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The .addin manifest is plain XML — copy alongside the dll -->
+  <ItemGroup>
+    <None Include="CTR.App.addin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- NOTE: The Release PostBuild pipeline (.NET Reactor obfuscation + code
+       signing via cs.bat + InstallShield packaging) was removed pending a new
+       packaging solution. Recover it from git history if needed. Release builds
+       now produce plain, unobfuscated, unsigned DLLs with no installer. -->
+
+  <!-- ===========================================================================
+       DeployToRevit — optional convenience deploy
+       ===========================================================================
+       Drops the build output straight into the per-user Revit add-ins folder so
+       you can test the packaged layout WITHOUT running the installer. It mirrors
+       the installer's layout exactly: the manifest lands at Addins\<ver>\ and the
+       binaries (+ Resources, runtimes) under Addins\<ver>\CTR\.
+
+       OPT-IN — it never runs automatically, on any configuration. Enable it per
+       build with:
+           dotnet build CTR.App.csproj -c Release -p:DeployToRevit=true
+
+       IMPORTANT: this OVERWRITES the manifest at Addins\<ver>\CTR.App.addin
+       with one pointing at the deployed copy (CTR\CTR.App.dll). That is
+       mutually exclusive with a hand-edited "dev" manifest that points directly
+       at bin\<Config>\…\CTR.App.dll for hot build->test iteration. Leave this
+       target OFF while iterating against the build output; turn it on only when
+       you specifically want to exercise the installed-style deploy.
+       =========================================================================== -->
+  <PropertyGroup>
+    <RevitAddinsDir>$(APPDATA)\Autodesk\Revit\Addins\$(RevitVersion)</RevitAddinsDir>
+  </PropertyGroup>
+  <Target Name="DeployToRevit" AfterTargets="Build" Condition="'$(DeployToRevit)' == 'true'">
+    <ItemGroup>
+      <_DeployFiles Include="$(TargetDir)**\*" Exclude="$(TargetDir)CTR.App.addin" />
+    </ItemGroup>
+    <MakeDir Directories="$(RevitAddinsDir)\CTR" />
+    <!-- Binaries + Resources + runtimes into the CTR\ subfolder, preserving
+         the subdirectory structure (Resources\…, runtimes\<rid>\native\…). -->
+    <Copy SourceFiles="@(_DeployFiles)"
+          DestinationFiles="@(_DeployFiles->'$(RevitAddinsDir)\CTR\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <!-- The manifest (relative-path Assembly = CTR\CTR.App.dll) lands at
+         the Addins root where Revit scans for it. -->
+    <Copy SourceFiles="$(TargetDir)CTR.App.addin"
+          DestinationFolder="$(RevitAddinsDir)" />
+    <!-- The manifest of a deploy from before the CTR rename (2026-12-08) has the
+         same AddInId — Revit would refuse one of the two — so it goes. The old
+         BIMaire\ folder is left: the add-in copies its settings files across at
+         start-up (LegacyFileMigration); delete it by hand afterwards. -->
+    <Delete Files="$(RevitAddinsDir)\BIMaire.App.addin" ContinueOnError="true" />
+    <Message Importance="high"
+             Text="DeployToRevit: deployed $(Configuration) build to $(RevitAddinsDir)" />
+  </Target>
+
+</Project>

@@ -1,0 +1,60 @@
+{
+  "name": "Wall Types",
+  "categoryId": "architectural_walls",
+  "description": "Example table for wall type configurations",
+  "columns": [
+    {
+      "name": "Title",
+      "type": "text",
+      "showOnNode": true,
+      "required": true
+    },
+    {
+      "name": "Thickness",
+      "type": "number",
+      "showOnNode": true,
+      "required": false
+    },
+    {
+      "name": "Fire Rating",
+      "type": "text",
+      "showOnNode": true,
+      "required": false
+    },
+    {
+      "name": "Load Bearing",
+      "type": "boolean",
+      "showOnNode": true,
+      "required": false
+    },
+    {
+      "name": "Cost Code",
+      "type": "text",
+      "showOnNode": false,
+      "required": false
+    }
+  ],
+  "records": [
+    {
+      "Title": "Exterior Wall - 6\" Stud",
+      "Thickness": 6,
+      "Fire Rating": "1 Hour",
+      "Load Bearing": true,
+      "Cost Code": "C1020.110"
+    },
+    {
+      "Title": "Interior Partition - Metal Stud",
+      "Thickness": 3.625,
+      "Fire Rating": "0 Hour",
+      "Load Bearing": false,
+      "Cost Code": "C1020.210"
+    },
+    {
+      "Title": "Exterior Wall - Masonry",
+      "Thickness": 8,
+      "Fire Rating": "2 Hour",
+      "Load Bearing": true,
+      "Cost Code": "C1020.120"
+    }
+  ]
+}

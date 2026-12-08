@@ -1,0 +1,64 @@
+# Port pass-through (2026-10-15): a Choice value passes its input port N through
+# to its output port N, so a drawing fed from output port N also needs whatever
+# feeds input port N. The Alder garage pattern on registry_layout.json:
+#   STR-ELEV (A / B / C)       = the elevation
+#   STR-PLAN Standard          = Garage Layout "3-car", input ports 1-3 fed by A / B / C
+#   CAB-KIT  (Maple/Oak/Walnut) = the three standard-garage drawings, fed from output ports 1-3
+#   NativeGraphHarness.exe edit registry_layout.json edit_script_v3_ports.txt out.json
+
+disconnect-node CAB-KIT EXT-DECK STR-PLAN
+role CAB-KIT drawing
+role EXT-DECK drawing
+# the ports the wires use (a rebuild drops wires on ports a value does not have)
+port STR-PLAN 0 in +
+port STR-PLAN 0 in +
+port STR-PLAN 0 out +
+port STR-PLAN 0 out +
+port STR-PLAN 1 in +
+port STR-PLAN 1 in +
+port STR-PLAN 1 in +
+port STR-PLAN 1 out +
+port STR-PLAN 1 out +
+port STR-PLAN 1 out +
+port STR-ELEV 0 out +
+port STR-ELEV 1 out +
+port STR-ELEV 2 out +
+raw-connect STR-ELEV:0:0 STR-PLAN:0:0 or
+raw-connect STR-ELEV:1:0 STR-PLAN:0:1 or
+raw-connect STR-ELEV:2:0 STR-PLAN:0:2 or
+raw-connect STR-PLAN:0:0 CAB-KIT:0:0
+raw-connect STR-PLAN:0:1 CAB-KIT:1:0
+raw-connect STR-PLAN:0:2 CAB-KIT:2:0
+expect-export Options/CAB-KIT/OptionValues/Maple/Conditions ["STR-PLAN:Standard","STR-ELEV:A"]
+expect-export Options/CAB-KIT/OptionValues/Oak/Conditions ["STR-PLAN:Standard","STR-ELEV:B"]
+expect-export Options/CAB-KIT/OptionValues/Walnut/Conditions ["STR-PLAN:Standard","STR-ELEV:C"]
+# the OR wires into the Choice value stay what they were: no dependency, no conditions on the choice itself
+expect-export Options/STR-PLAN/OptionValues/Standard/Dependent false
+expect-export Options/STR-PLAN/OptionValues/Standard/Conditions null
+
+# nothing wired into the matching input port: nothing passes through
+raw-connect STR-PLAN:1:3 EXT-DECK:1:0
+expect-export Options/EXT-DECK/OptionValues/12x12/Conditions ["STR-PLAN:Extended"]
+# ... and a wire into a DIFFERENT input port of that value does not either
+raw-connect STR-ELEV:0:1 STR-PLAN:1:0 or
+expect-export Options/EXT-DECK/OptionValues/12x12/Conditions ["STR-PLAN:Extended"]
+# ... until the matching input port (4th) is fed
+raw-connect STR-ELEV:2:1 STR-PLAN:1:3 or
+expect-export Options/EXT-DECK/OptionValues/12x12/Conditions ["STR-PLAN:Extended","STR-ELEV:C"]
+
+# a chain: ELC-LIGHT Standard → STR-ELEV A's input port 1 passes on through A's output port 1 → STR-PLAN → Maple
+raw-connect ELC-LIGHT:0:0 STR-ELEV:0:0 or
+expect-export Options/CAB-KIT/OptionValues/Maple/Conditions ["STR-PLAN:Standard","STR-ELEV:A","ELC-LIGHT:Standard"]
+# Oak's chain does not touch it
+expect-export Options/CAB-KIT/OptionValues/Oak/Conditions ["STR-PLAN:Standard","STR-ELEV:B"]
+
+# a loop (STR-PLAN Standard output port 2 back into STR-ELEV B's input port 1) ends, nothing repeats
+raw-connect STR-PLAN:0:1 STR-ELEV:1:0 or
+expect-export Options/CAB-KIT/OptionValues/Oak/Conditions ["STR-PLAN:Standard","STR-ELEV:B"]
+
+# only a Choice value passes anything on: a Fixed STR-PLAN stops it
+role STR-PLAN fixed
+expect-export Options/CAB-KIT/OptionValues/Maple/Conditions ["STR-PLAN:Standard"]
+expect-export Options/CAB-KIT/OptionValues/Walnut/Conditions ["STR-PLAN:Standard"]
+undo
+expect-export Options/CAB-KIT/OptionValues/Walnut/Conditions ["STR-PLAN:Standard","STR-ELEV:C"]

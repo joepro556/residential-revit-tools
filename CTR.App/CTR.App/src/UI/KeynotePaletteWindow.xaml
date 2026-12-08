@@ -1,0 +1,105 @@
+<Window x:Class="CTR.App.UI.KeynotePaletteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Keynotes"
+        Width="400" Height="640"
+        MinWidth="320" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="BorderColor"    Color="#D0D0D0"/>
+        <SolidColorBrush x:Key="ActiveAccent"   Color="#0097BC"/>
+        <SolidColorBrush x:Key="ActiveBg"       Color="#CCEAF1"/>
+        <SolidColorBrush x:Key="MutedTextBrush" Color="#666666"/>
+
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding"  Value="10,4" />
+            <Setter Property="Margin"   Value="6,0,0,0" />
+        </Style>
+
+        <!-- Tree rows: CTR-blue selection, whole-row hover. -->
+        <Style TargetType="TreeViewItem">
+            <Setter Property="Padding" Value="2,2" />
+            <Style.Resources>
+                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#CCEAF1"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#000000"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#E3F2F7"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#000000"/>
+            </Style.Resources>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Search + reload -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right" x:Name="ReloadButton" Content="&#x21BB;" Width="28" Padding="0"
+                    ToolTip="Re-read Keynotes.json (picks up edits made on other machines)"
+                    Click="Reload_Click" />
+            <TextBox x:Name="SearchBox" Height="26" VerticalContentAlignment="Center"
+                     ToolTip="Filter by key or description"
+                     TextChanged="SearchBox_TextChanged" />
+        </DockPanel>
+
+        <!-- Keynote tree -->
+        <TreeView Grid.Row="1" x:Name="KeynoteTree"
+                  BorderBrush="{StaticResource BorderColor}"
+                  SelectedItemChanged="KeynoteTree_SelectedItemChanged"
+                  MouseDoubleClick="KeynoteTree_MouseDoubleClick"
+                  KeyDown="KeynoteTree_KeyDown" />
+
+        <!-- Selected keynote detail -->
+        <Border Grid.Row="2" Margin="0,8,0,0" Padding="8,6"
+                Background="#F4F6F8" BorderBrush="#DDE1E5" BorderThickness="1"
+                MinHeight="52">
+            <TextBlock x:Name="DetailText" TextWrapping="Wrap"
+                       Foreground="{StaticResource MutedTextBrush}"
+                       Text="Select a keynote, double-click (or Place) to add.  Click: element → end of leader → side the tag goes (or hold CTRL on the 2nd click to place the tag right there). ESC to cancel and choose another keynote for placement." />
+        </Border>
+
+        <!-- Modes -->
+        <StackPanel Grid.Row="3" Margin="0,8,0,0">
+            <CheckBox x:Name="OptModeBox"
+                      Content="OPT Mode - Marks placed keynote(s) as optional with an *"
+                      ToolTip="Placed keynotes read [01.14.12]*, and the sheet's keynote schedule gains a &quot;* Denotes an optional item&quot; footnote. Clicking an element that already has the keynote toggles its marker."
+                      Checked="OptMode_Changed" Unchecked="OptMode_Changed" />
+            <CheckBox x:Name="RemoveModeBox" Margin="0,6,0,0"
+                      Content="Remove Mode - Removes above selected keynote(s)"
+                      Checked="RemoveMode_Changed" Unchecked="RemoveMode_Changed" />
+        </StackPanel>
+
+        <!-- Status -->
+        <TextBlock Grid.Row="4" x:Name="StatusText" Margin="0,8,0,0"
+                   FontSize="11" Foreground="{StaticResource ActiveAccent}"
+                   TextWrapping="Wrap" Text="" />
+
+        <!-- Buttons -->
+        <DockPanel Grid.Row="5" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <Button x:Name="EditButton" Content="Edit Keynotes…" Margin="0"
+                        ToolTip="Open the keynote database editor"
+                        Click="Edit_Click" />
+                <Button x:Name="SchedulesButton" Content="Update Schedules"
+                        ToolTip="Rebuild the per-sheet keynote schedules from the tags in the model"
+                        Click="UpdateSchedules_Click" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="PlaceButton" Content="Place" IsDefault="True" IsEnabled="False"
+                        MinWidth="70" Click="Place_Click" />
+                <Button Content="Close" IsCancel="True" Click="Close_Click" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,148 @@
+<Window x:Class="CTR.App.UI.SchemaViewerDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CT | Revit Schema Viewer"
+        Width="1000" Height="650"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="MutedBrush"  Color="#666666" />
+        <SolidColorBrush x:Key="AltRowBrush" Color="#F8F8F8" />
+        <SolidColorBrush x:Key="JsonBg"      Color="#1E1E1E" />
+        <SolidColorBrush x:Key="JsonFg"      Color="#D4D4D4" />
+
+        <Style x:Key="GridStyle" TargetType="DataGrid">
+            <Setter Property="AutoGenerateColumns"      Value="False" />
+            <Setter Property="IsReadOnly"               Value="True" />
+            <Setter Property="CanUserSortColumns"       Value="True" />
+            <Setter Property="AlternatingRowBackground" Value="{StaticResource AltRowBrush}" />
+            <Setter Property="GridLinesVisibility"      Value="Horizontal" />
+            <Setter Property="HeadersVisibility"        Value="Column" />
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="Padding"  Value="10,4" />
+            <Setter Property="Margin"   Value="4,0,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Padding="15,10">
+            <Grid>
+                <StackPanel Orientation="Horizontal">
+                    <StackPanel>
+                        <TextBlock Text="CT | Revit Schema Viewer"
+                                   FontWeight="Bold" FontSize="16" />
+                        <TextBlock x:Name="SubtitleText"
+                                   Text="Extensible Storage Data"
+                                   FontSize="11"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+                    <!-- Admin badge — only visible when admin.unlock is present -->
+                    <Border x:Name="AdminBadge"
+                            Margin="14,0,0,0"
+                            Padding="8,3"
+                            Background="#0097BC"
+                            CornerRadius="3"
+                            VerticalAlignment="Center"
+                            Visibility="Collapsed">
+                        <TextBlock Text="ADMIN MODE"
+                                   Foreground="White"
+                                   FontSize="10"
+                                   FontWeight="Bold" />
+                    </Border>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                    <Button x:Name="RefreshButton"
+                            Content="Refresh"
+                            Click="Refresh_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Tab control -->
+        <TabControl Grid.Row="1" x:Name="TabControl" Margin="10">
+            <TabItem Header="Options"      x:Name="TabOptions">
+                <DataGrid x:Name="GridOptions" Style="{StaticResource GridStyle}" />
+            </TabItem>
+            <TabItem Header="SubOptions"   x:Name="TabSubOptions">
+                <DataGrid x:Name="GridSubOptions" Style="{StaticResource GridStyle}" />
+            </TabItem>
+            <TabItem Header="Values"       x:Name="TabValues">
+                <DataGrid x:Name="GridValues" Style="{StaticResource GridStyle}" />
+            </TabItem>
+            <TabItem Header="Containers"   x:Name="TabContainers">
+                <DataGrid x:Name="GridContainers" Style="{StaticResource GridStyle}" />
+            </TabItem>
+            <TabItem Header="Groups"       x:Name="TabGroups">
+                <DataGrid x:Name="GridGroups" Style="{StaticResource GridStyle}" />
+            </TabItem>
+            <TabItem Header="Settings"     x:Name="TabSettings">
+                <DataGrid x:Name="GridSettings" Style="{StaticResource GridStyle}" />
+            </TabItem>
+            <TabItem Header="Wall Mappings" x:Name="TabWallMappings">
+                <DataGrid x:Name="GridWallMappings" Style="{StaticResource GridStyle}" />
+            </TabItem>
+            <TabItem Header="Raw JSON"     x:Name="TabRawJson">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Auto">
+                    <TextBox x:Name="RawJsonText"
+                             IsReadOnly="True"
+                             FontFamily="Consolas" FontSize="11"
+                             Background="{StaticResource JsonBg}"
+                             Foreground="{StaticResource JsonFg}"
+                             Padding="10"
+                             TextWrapping="NoWrap"
+                             AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Auto" />
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- Footer -->
+        <Border Grid.Row="2" Background="#F0F0F0" Padding="10,8">
+            <Grid>
+                <TextBlock x:Name="StatusText"
+                           Text="Ready"
+                           VerticalAlignment="Center"
+                           Foreground="{StaticResource MutedBrush}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <!-- Admin-only buttons; visibility set in code-behind -->
+                    <Button x:Name="ApplyJsonButton"
+                            Content="Apply JSON to Project"
+                            Click="ApplyJson_Click"
+                            Visibility="Collapsed"
+                            ToolTip="Write the Raw JSON tab's contents back to the project's ExtensibleStorage." />
+                    <Button x:Name="SaveTemplateButton"
+                            Content="Save as Template"
+                            Click="SaveTemplate_Click"
+                            Visibility="Collapsed"
+                            ToolTip="Write the current schema JSON to the shared library as the default template for new projects." />
+                    <Button x:Name="LoadTemplateButton"
+                            Content="Load Template"
+                            Click="LoadTemplate_Click"
+                            Visibility="Collapsed"
+                            ToolTip="Replace the editor's JSON with the schema template from the shared library." />
+                    <Button Content="Copy Tab"    Click="Copy_Click" />
+                    <Button Content="Export JSON" Click="ExportJson_Click" />
+                    <Button Content="Close" IsCancel="True" Click="Close_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

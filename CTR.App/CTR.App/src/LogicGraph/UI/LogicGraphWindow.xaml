@@ -1,0 +1,198 @@
+<Window x:Class="CTR.App.LogicGraph.UI.LogicGraphWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CT | Revit Logic Graph Editor"
+        Width="1400" Height="900"
+        MinWidth="800" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="MutedBrush"  Color="#666666" />
+        <SolidColorBrush x:Key="BorderBrushSubtle" Color="#CCCCCC" />
+
+        <!-- Tab-strip palette (swapped by ApplyTheme). Light values here mirror
+             the Lg* palette tokens (LgPalette): bg-panel / border / text-secondary
+             / text-primary / bg-hover. -->
+        <SolidColorBrush x:Key="LgTabBarBg"    Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="LgTabFg"       Color="#4A4A5A"/>
+        <SolidColorBrush x:Key="LgTabFgActive" Color="#1A1A2E"/>
+        <SolidColorBrush x:Key="LgTabHover"    Color="#EDF0F3"/>
+        <SolidColorBrush x:Key="LgTabBorder"   Color="#E5E7EB"/>
+        <SolidColorBrush x:Key="LgAccent"      Color="#0097BC"/>
+
+        <!-- Native tab button: flat, bottom accent bar when Tag="active". -->
+        <Style x:Key="TabButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource LgTabFg}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="16,9"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="{TemplateBinding Background}">
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              VerticalAlignment="Center"/>
+                            <Border x:Name="accent" Height="3" VerticalAlignment="Bottom"
+                                    Background="{DynamicResource LgAccent}" Visibility="Collapsed"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="active">
+                                <Setter TargetName="accent" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="{DynamicResource LgTabFgActive}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource LgTabHover}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Small round chrome button (help / theme toggle) -->
+        <Style x:Key="ChromeButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource LgTabFg}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource LgTabHover}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource LgTabFgActive}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>   <!-- Header -->
+            <RowDefinition Height="Auto"/>   <!-- Tab strip -->
+            <RowDefinition Height="Auto"/>   <!-- Document mismatch banner -->
+            <RowDefinition Height="*"/>      <!-- The active panel -->
+            <RowDefinition Height="Auto"/>   <!-- Status bar -->
+        </Grid.RowDefinitions>
+
+        <!-- Header (plain native style — matches Schema Viewer) -->
+        <Border x:Name="headerBorder" Grid.Row="0" Padding="15,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="txtDocName" Grid.Column="0" Text=""
+                           FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="txtStatusLabel" Text="Status:" FontSize="14" FontWeight="SemiBold"
+                               VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <Ellipse x:Name="statusDot" Width="10" Height="10" Fill="#A0CE67"
+                             VerticalAlignment="Center" ToolTip="Connected to Revit model"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Tab strip: Logic Graph · Logic Tree · Action Builder (all native since 2026-09-21) -->
+        <Border x:Name="tabBarBorder" Grid.Row="1"
+                Background="{DynamicResource LgTabBarBg}"
+                BorderBrush="{DynamicResource LgTabBorder}"
+                BorderThickness="0,1,0,1">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
+                            VerticalAlignment="Center" Margin="0,0,10,0">
+                    <Button x:Name="btnHelp" Style="{StaticResource ChromeButton}"
+                            Content="?" FontWeight="Bold" ToolTip="Help (F1)"
+                            Click="BtnHelp_Click"/>
+                    <Button x:Name="btnTheme" Style="{StaticResource ChromeButton}"
+                            Content="&#x1F313;" ToolTip="Toggle light / dark theme"
+                            Click="BtnTheme_Click"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="btnTabGraph" Style="{StaticResource TabButton}"
+                            Tag="active" Click="TabButton_Click"
+                            ToolTip="Node editor: nodes, values, connections, groups and catalogues">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x1F517; Logic Graph"/>
+                            <Ellipse x:Name="badgeGraph" Width="7" Height="7" Margin="6,0,0,0"
+                                     Fill="#E8A33D" VerticalAlignment="Center"
+                                     Visibility="Collapsed" ToolTip="Unsaved changes"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="btnTabTree" Style="{StaticResource TabButton}"
+                            Click="TabButton_Click"
+                            ToolTip="The same graph as a hierarchy; edits share the graph's undo stack and Save">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x1F333; Logic Tree"/>
+                            <Ellipse x:Name="badgeTree" Width="7" Height="7" Margin="6,0,0,0"
+                                     Fill="#E8A33D" VerticalAlignment="Center"
+                                     Visibility="Collapsed" ToolTip="Unsaved changes"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="btnTabActions" Style="{StaticResource TabButton}"
+                            Click="TabButton_Click">
+                        <TextBlock Text="&#x26A1; Action Builder"/>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Document mismatch banner -->
+        <Border x:Name="docMismatchBanner" Grid.Row="2" Background="#D94452" Padding="12,8" Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="&#x26A0;" FontSize="16" Foreground="White"
+                           VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Document Mismatch — Save and Load are disabled"
+                               FontSize="12" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock x:Name="txtMismatchDetail" Text="" FontSize="11" Foreground="#FFDDCC" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Panels: exactly one visible -->
+        <Border x:Name="nativeGraphHost"   Grid.Row="3"/>
+        <Border x:Name="nativeTreeHost"    Grid.Row="3" Visibility="Collapsed"/>
+        <Border x:Name="actionBuilderHost" Grid.Row="3" Visibility="Collapsed"/>
+
+        <!-- Status bar -->
+        <Border x:Name="footerBorder" Grid.Row="4" Padding="12,6"
+                BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="txtStatus" Grid.Column="0" Text="Ready" FontSize="11"
+                           Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="txtSchema" Grid.Column="1" FontSize="10"
+                           Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center">
+                    <Run Text="Schema: "/>
+                    <Run Text="CTRLogicGraphStorage" FontWeight="SemiBold"/>
+                </TextBlock>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

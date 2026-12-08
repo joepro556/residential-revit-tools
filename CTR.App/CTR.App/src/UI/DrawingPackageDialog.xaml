@@ -1,0 +1,803 @@
+<Window x:Class="CTR.App.UI.DrawingPackageDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:CTR.App.UI.ViewModels"
+        Title="Drawing Package"
+        Width="1010" Height="780"
+        MinWidth="900" MinHeight="540"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="13"
+        Background="{DynamicResource SidebarBg}">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+
+        <!-- Palette — identical to OptionSolverDialog -->
+        <SolidColorBrush x:Key="ContentBg"                Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="SidebarBg"                Color="#F5F5F5"/>
+        <SolidColorBrush x:Key="BorderColor"              Color="#D0D0D0"/>
+        <SolidColorBrush x:Key="ActiveAccent"             Color="#0097BC"/>
+        <SolidColorBrush x:Key="ActiveDarkAccent"         Color="#005F76"/>
+        <SolidColorBrush x:Key="ActiveBg"                 Color="#CCEAF1"/>
+        <SolidColorBrush x:Key="MutedTextBrush"           Color="#666666"/>
+        <SolidColorBrush x:Key="DisabledForegroundBrush"  Color="#B4B4B4"/>
+        <SolidColorBrush x:Key="DividerBrush"             Color="#E5E5E5"/>
+
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="86"/>
+            <Setter Property="Padding"  Value="12,4"/>
+            <Setter Property="Margin"   Value="6,0,0,0"/>
+        </Style>
+
+        <!-- Crop-rectangle corner grip (12×12). Tag names the corner. -->
+        <Style x:Key="CropGripStyle" TargetType="Border">
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="Background" Value="{StaticResource ActiveAccent}"/>
+            <Setter Property="BorderBrush" Value="#FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <!-- Selectable thumbnail card (view candidates + option cards): the
+             three-state cycle paints included = light blue, active = dark
+             border on top. -->
+        <Style x:Key="SelectableCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#D0D0D0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Width" Value="160"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="Padding" Value="6"/>
+            <Setter Property="CornerRadius" Value="2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter Property="Background" Value="#CCEAF1"/>
+                    <Setter Property="BorderBrush" Value="#0097BC"/>
+                    <Setter Property="BorderThickness" Value="1.5"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter Property="Background" Value="#CCEAF1"/>
+                    <Setter Property="BorderBrush" Value="#005F76"/>
+                    <Setter Property="BorderThickness" Value="2.5"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Sidebar item — same hover/active treatment as the Option Solver's
+             category list, plus a dimmed look for disabled (skipped) steps. -->
+        <Style x:Key="StepItemStyle" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderColor}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="IsEnabled" Value="{Binding IsEnabled}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <Grid>
+                                <Border x:Name="LeftAccent"
+                                        Width="3"
+                                        HorizontalAlignment="Left"
+                                        Background="Transparent"/>
+                                <ContentPresenter Margin="{TemplateBinding Padding}"
+                                                  HorizontalAlignment="Stretch"
+                                                  VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EBEBEB"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd"         Property="Background" Value="{StaticResource ActiveBg}"/>
+                                <Setter TargetName="LeftAccent" Property="Background" Value="{StaticResource ActiveAccent}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= Step content templates ================= -->
+
+        <!-- Step 1 — Introduction -->
+        <DataTemplate DataType="{x:Type vm:IntroStepViewModel}">
+            <StackPanel Margin="4">
+                <TextBlock TextWrapping="Wrap" Margin="0,0,0,12"
+                           Text="This wizard builds a drawing package from the active model. Each step adds sheets to the package; sheets are only created in the model when you click Create Sheets on the final step."/>
+                <TextBlock FontWeight="SemiBold" Margin="0,0,0,6" Text="Steps:"/>
+                <TextBlock TextWrapping="Wrap" Margin="8,2" Text="2.  Package Setup — choose which sheet types to generate and the titleblock."/>
+                <TextBlock TextWrapping="Wrap" Margin="8,2" Text="3.  Plan Views — pick the floor plans to place. Click a view once to include it, a second time to edit it (scale / crop / layout), a third time to remove it."/>
+                <TextBlock TextWrapping="Wrap" Margin="8,2" Text="4.  Elevation Views — pick elevations, grouped several to a sheet."/>
+                <TextBlock TextWrapping="Wrap" Margin="8,2" Text="5.  Option Views — the same click cycle on each option generates a cropped plan view (with surrounding Core context); Add Section adds section views of the active option."/>
+                <TextBlock TextWrapping="Wrap" Margin="8,2" Text="6.  Isometric Views — pick 3D views to place on MEP sheets."/>
+                <TextBlock TextWrapping="Wrap" Margin="8,2" Text="7.  Review &amp; Generate — adjust sheet numbers and names, arrange the sheet order, then create everything."/>
+                <TextBlock TextWrapping="Wrap" Margin="0,14,0,0" Foreground="{StaticResource MutedTextBrush}"
+                           Text="Tip: drag views between sheets in the Package Sheets list to rearrange the package. The Sheet Layout panel on the right edge expands the dialog: drag the view boxes to place viewports — each box is drawn at the view's real printed size for its chosen scale — set the active view's scale, and crop it by dragging a region on its preview."/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Step 2 — Package Setup -->
+        <DataTemplate DataType="{x:Type vm:SetupStepViewModel}">
+            <StackPanel Margin="4">
+                <TextBlock FontWeight="SemiBold" Margin="0,0,0,6" Text="Sheet types to generate"/>
+                <CheckBox Content="Floor Plans"  IsChecked="{Binding IncludePlans}"      Margin="8,3"/>
+                <CheckBox Content="Elevations"   IsChecked="{Binding IncludeElevations}" Margin="8,3"/>
+                <CheckBox Content="Options"      IsChecked="{Binding IncludeOptions}"    Margin="8,3"
+                          IsEnabled="{Binding HasOptionData}"
+                          ToolTip="Requires CT | Revit container data (run Generate Containers first)."
+                          ToolTipService.ShowOnDisabled="True"/>
+                <CheckBox Content="MEP / Isometric Views (3D)" IsChecked="{Binding IncludeMep}" Margin="8,3"
+                          ToolTip="Place the model's 3D views (isometrics) on MEP sheets."/>
+
+                <TextBlock FontWeight="SemiBold" Margin="0,16,0,6" Text="Titleblock"/>
+                <ComboBox ItemsSource="{Binding Titleblocks}"
+                          SelectedItem="{Binding SelectedTitleblock}"
+                          Margin="8,0,8,0" MaxWidth="420" HorizontalAlignment="Left" MinWidth="320"/>
+                <TextBlock TextWrapping="Wrap" Margin="8,8,8,0" Foreground="{StaticResource MutedTextBrush}"
+                           Text="The selected titleblock is placed on every generated sheet and sets the sheet size used by the layout editor. Choose «None» to create bare sheets."/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Steps 3 &amp; 4 — View selection (three-state thumbnail cards) -->
+        <DataTemplate DataType="{x:Type vm:ViewSelectStepViewModel}">
+            <DockPanel LastChildFill="True" Margin="4">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" LastChildFill="False">
+                    <TextBlock Text="Views per sheet:" VerticalAlignment="Center"/>
+                    <ComboBox ItemsSource="{Binding ViewsPerSheetChoices}"
+                              SelectedItem="{Binding ViewsPerSheet}"
+                              Width="60" Margin="8,0,0,0"/>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding StatusText}"
+                               Foreground="{StaticResource MutedTextBrush}"
+                               VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Top" Margin="0,0,0,6" FontSize="11"
+                           Foreground="{StaticResource MutedTextBrush}"
+                           Text="Click a view to include it · click again to edit it in the Sheet Layout panel · a third click removes it."/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Candidates}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource SelectableCardStyle}"
+                                        MouseLeftButtonDown="Candidate_Click">
+                                    <StackPanel Width="130">
+                                        <Border Height="92" Background="#EFEFEF" Margin="0,0,0,4">
+                                            <Image Source="{Binding Thumbnail}" Stretch="Uniform"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="12"/>
+                                        <TextBlock Text="{Binding TypeLabel}" FontSize="11"
+                                                   Foreground="{StaticResource MutedTextBrush}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- Step 5 — Option views (same card grid + click cycle) -->
+        <DataTemplate DataType="{x:Type vm:OptionsStepViewModel}">
+            <DockPanel LastChildFill="True" Margin="4">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <DockPanel LastChildFill="False" Margin="0,0,0,6">
+                        <TextBlock Text="Options per sheet:" VerticalAlignment="Center"/>
+                        <ComboBox ItemsSource="{Binding OptionsPerSheetChoices}"
+                                  SelectedValuePath="Value"
+                                  DisplayMemberPath="Label"
+                                  SelectedValue="{Binding OptionsPerSheet, Mode=TwoWay}"
+                                  Width="60" Margin="8,0,0,0"
+                                  ToolTip="How many options (plan + its sections each) share one sheet."/>
+                        <Button DockPanel.Dock="Right" Content="Add Section…"
+                                MinWidth="0" Padding="8,2" Margin="0" VerticalAlignment="Center"
+                                Command="{Binding AddSectionCommand}"
+                                ToolTip="Create a section view of the active option (the one with the dark border) and add it to that option's sheet."/>
+                    </DockPanel>
+                    <DockPanel LastChildFill="False">
+                        <CheckBox Content="Copy Core context around each option (halftoned)"
+                                  IsChecked="{Binding IncludeContext}" VerticalAlignment="Center"
+                                  ToolTip="Copies the Core elements surrounding the option's future location next to its container, so the option view reads in context."/>
+                        <TextBlock Text="Margin (ft):" VerticalAlignment="Center" Margin="16,0,4,0"/>
+                        <TextBox Text="{Binding ContextMarginText, UpdateSourceTrigger=PropertyChanged}"
+                                 Width="44" Padding="2,1" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource MutedTextBrush}"
+                               Margin="0,6,0,0" TextWrapping="Wrap"/>
+                    <TextBlock Margin="0,4,0,0" FontSize="11"
+                               Foreground="{StaticResource MutedTextBrush}"
+                               Text="Click an option to include it (its plan view is generated) · click again to make it active for editing and sections · a third click removes it."/>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource SelectableCardStyle}"
+                                        MouseLeftButtonDown="OptionRow_Click">
+                                    <StackPanel Width="130">
+                                        <Border Height="92" Background="#EFEFEF" Margin="0,0,0,4">
+                                            <Image Source="{Binding Thumbnail}" Stretch="Uniform"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding Display}" TextWrapping="Wrap" FontSize="12"/>
+                                        <TextBlock Text="{Binding SectionSummary}" FontSize="11"
+                                                   Foreground="{StaticResource MutedTextBrush}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- Step 6 — Review -->
+        <DataTemplate DataType="{x:Type vm:ReviewStepViewModel}">
+            <DockPanel LastChildFill="True" Margin="4">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="True">
+                    <Button DockPanel.Dock="Right" Content="Arrange by Number"
+                            MinWidth="0" Padding="8,2" VerticalAlignment="Center"
+                            ToolTip="Reorder the package by the sheet numbers below."
+                            Command="{Binding DataContext.SortSheetsCommand,
+                                      RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center"
+                               Text="Adjust sheet numbers and names, drag views between sheets in the Package Sheets list, use the Sheet Layout panel to fine-tune view placement, then click Create Sheets."/>
+                </DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="4,0,4,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="80"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="70"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Number" FontWeight="SemiBold" FontSize="12"/>
+                    <TextBlock Grid.Column="1" Text="Sheet Name" FontWeight="SemiBold" FontSize="12"/>
+                    <TextBlock Grid.Column="2" Text="Views" FontWeight="SemiBold" FontSize="12"/>
+                </Grid>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding PackageSheets}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="4,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="70"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0" Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}"
+                                             Padding="2,1" Margin="0,0,6,0"/>
+                                    <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                             Padding="2,1" Margin="0,0,6,0"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding ViewCount}" VerticalAlignment="Center"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ============================================================
+             Workspace: steps | step content | summary + stats | layout
+             ============================================================ -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="200"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="300"/>
+                <ColumnDefinition Width="24"/>
+                <ColumnDefinition x:Name="LayoutColumn" Width="0"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: wizard steps -->
+            <ListBox Grid.Column="0"
+                     ItemsSource="{Binding Steps}"
+                     SelectedItem="{Binding SelectedStep, Mode=TwoWay}"
+                     ItemContainerStyle="{StaticResource StepItemStyle}"
+                     Background="{StaticResource SidebarBg}"
+                     BorderThickness="0"
+                     Padding="0,8,0,0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding SidebarLabel}" FontWeight="Bold" FontSize="13"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Center: current step card -->
+            <Border Grid.Column="1"
+                    Margin="0,8,0,8"
+                    Background="{StaticResource ContentBg}"
+                    BorderBrush="{StaticResource BorderColor}"
+                    BorderThickness="1">
+                <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="{Binding SelectedStep.Title}"
+                               FontSize="14" FontWeight="SemiBold"
+                               HorizontalAlignment="Center"
+                               Margin="0,8,0,4"/>
+                    <Border DockPanel.Dock="Top"
+                            Height="1"
+                            Background="{StaticResource DividerBrush}"
+                            Margin="16,0,16,0"/>
+                    <ContentControl Content="{Binding SelectedStep}"
+                                    Margin="16,8,16,12"
+                                    Focusable="False"/>
+                </DockPanel>
+            </Border>
+
+            <!-- Right: Package Sheets (top) + Package Stats (bottom) -->
+            <Grid Grid.Column="2" Background="{StaticResource SidebarBg}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Package Sheets: sheets with their views; views drag between
+                     sheets (drop on a sheet header to append, on a view to
+                     insert before/after it) and a plain click activates one. -->
+                <Border Grid.Row="0"
+                        Margin="8,8,8,4"
+                        Background="{StaticResource ContentBg}"
+                        BorderBrush="{StaticResource BorderColor}"
+                        BorderThickness="1">
+                    <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Top"
+                                   Text="Package Sheets"
+                                   FontSize="14" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,8,0,2"/>
+                        <TextBlock DockPanel.Dock="Top"
+                                   Text="drag views between sheets to rearrange"
+                                   FontSize="11" Foreground="{StaticResource MutedTextBrush}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,0,0,4"/>
+                        <Border DockPanel.Dock="Top"
+                                Height="1"
+                                Background="{StaticResource DividerBrush}"
+                                Margin="8,0,8,0"/>
+                        <ItemsControl ItemsSource="{Binding PackageSheets}" Margin="6,6">
+                            <ItemsControl.Template>
+                                <ControlTemplate TargetType="ItemsControl">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </ControlTemplate>
+                            </ItemsControl.Template>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,6">
+                                        <!-- Sheet header — drop target (append) -->
+                                        <Border Padding="6,3"
+                                                Background="#F5F5F5"
+                                                BorderBrush="{StaticResource BorderColor}"
+                                                BorderThickness="0,0,0,1"
+                                                AllowDrop="True"
+                                                DragOver="SheetTarget_DragOver"
+                                                Drop="SheetHeader_Drop"
+                                                ToolTip="Drop a view here to add it to this sheet">
+                                            <TextBlock Text="{Binding DisplayLabel}"
+                                                       FontFamily="Consolas" FontSize="12" FontWeight="Bold"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </Border>
+                                        <!-- Views on the sheet — drag sources + insert targets -->
+                                        <ItemsControl ItemsSource="{Binding PlacedViews}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Padding="16,2,6,2"
+                                                            Cursor="Hand"
+                                                            AllowDrop="True"
+                                                            DragOver="SheetTarget_DragOver"
+                                                            Drop="ViewRow_Drop"
+                                                            MouseLeftButtonDown="ViewRow_MouseDown"
+                                                            MouseMove="ViewRow_MouseMove"
+                                                            MouseLeftButtonUp="ViewRow_MouseUp"
+                                                            ToolTip="Drag to another sheet or position · click to make active">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="Transparent"/>
+                                                                <Style.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter Property="Background" Value="#EBEBEB"/>
+                                                                    </Trigger>
+                                                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                        <Setter Property="Background" Value="#CCEAF1"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding Label}"
+                                                                   FontFamily="Consolas" FontSize="12"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </Border>
+
+                <Border Grid.Row="1"
+                        Margin="8,4,8,8"
+                        Background="{StaticResource ContentBg}"
+                        BorderBrush="{StaticResource BorderColor}"
+                        BorderThickness="1">
+                    <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Top"
+                                   Text="Package Stats"
+                                   FontSize="14" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,8,0,4"/>
+                        <Border DockPanel.Dock="Top"
+                                Height="1"
+                                Background="{StaticResource DividerBrush}"
+                                Margin="8,0,8,0"/>
+                        <Grid Margin="12,8,12,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="6"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="6"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Model Name"       Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Stats.ModelName}"       Margin="0,1"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Number"           Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Stats.ModelNumber}"     Margin="0,1"/>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Titleblock"       Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Stats.TitleblockName}"  Margin="0,1" TextTrimming="CharacterEllipsis"/>
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Plan Sheets"      Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Stats.PlanSheets}"      Margin="0,1"/>
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Elevation Sheets" Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Stats.ElevationSheets}" Margin="0,1"/>
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Option Sheets"    Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding Stats.OptionSheets}"    Margin="0,1"/>
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="MEP Sheets"       Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding Stats.MepSheets}"       Margin="0,1"/>
+
+                            <TextBlock Grid.Row="9" Grid.Column="0" Text="Total Sheets"     Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="9" Grid.Column="1" Text="{Binding Stats.TotalSheets}"     FontWeight="SemiBold" Margin="0,1"/>
+                            <TextBlock Grid.Row="10" Grid.Column="0" Text="Total Views"     Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="10" Grid.Column="1" Text="{Binding Stats.TotalViews}"     FontWeight="SemiBold" Margin="0,1"/>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- Expander strip: vertical toggle that widens the dialog -->
+            <Border Grid.Column="3"
+                    Background="{StaticResource SidebarBg}"
+                    BorderBrush="{StaticResource BorderColor}"
+                    BorderThickness="1,0,0,0">
+                <ToggleButton x:Name="LayoutToggle"
+                              IsChecked="{Binding IsLayoutExpanded, Mode=TwoWay}"
+                              Checked="OnLayoutExpanded"
+                              Unchecked="OnLayoutCollapsed"
+                              Background="Transparent"
+                              BorderThickness="0"
+                              Cursor="Hand"
+                              ToolTip="Show / hide the sheet layout editor">
+                    <TextBlock Text="Sheet Layout"
+                               FontSize="12" FontWeight="SemiBold"
+                               Foreground="{StaticResource ActiveAccent}">
+                        <TextBlock.LayoutTransform>
+                            <RotateTransform Angle="90"/>
+                        </TextBlock.LayoutTransform>
+                    </TextBlock>
+                </ToggleButton>
+            </Border>
+
+            <!-- Layout editor: sheet canvas (top) + crop editor (bottom). The
+                 window grows to fit both on expand; the ScrollViewer is the
+                 fallback on screens too short for that. -->
+            <ScrollViewer Grid.Column="4" x:Name="LayoutScroll"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+            <Grid x:Name="LayoutPanelRoot" Background="{StaticResource SidebarBg}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Top: sheet canvas -->
+                <Border Grid.Row="0"
+                        Margin="8,8,8,4"
+                        Background="{StaticResource ContentBg}"
+                        BorderBrush="{StaticResource BorderColor}"
+                        BorderThickness="1">
+                    <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Top"
+                                   Text="Sheet Layout"
+                                   FontSize="14" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,8,0,4"/>
+                        <Border DockPanel.Dock="Top"
+                                Height="1"
+                                Background="{StaticResource DividerBrush}"
+                                Margin="8,0,8,4"/>
+                        <DockPanel DockPanel.Dock="Top" Margin="10,2,10,6" LastChildFill="True">
+                            <TextBlock Text="Sheet:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <ComboBox ItemsSource="{Binding CurrentStepSheets}"
+                                      SelectedItem="{Binding SelectedSheet, Mode=TwoWay}"
+                                      FontSize="12">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding DisplayLabel}" TextTrimming="CharacterEllipsis"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </DockPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
+                                    HorizontalAlignment="Center" Margin="0,4,0,8">
+                            <TextBlock Text="View scale:" VerticalAlignment="Center"/>
+                            <ComboBox Width="118" Margin="6,0,10,0" FontSize="12"
+                                      ItemsSource="{Binding ScaleChoices}"
+                                      SelectedValuePath="Value"
+                                      DisplayMemberPath="Label"
+                                      SelectedValue="{Binding ActiveViewState.Scale, Mode=TwoWay}"
+                                      IsEnabled="{Binding HasActiveView}"
+                                      ToolTip="Scale of the active view — applied to the view when sheets are created."/>
+                            <Button Content="Auto Arrange" MinWidth="0" Padding="8,2" Margin="0"
+                                    Click="OnAutoArrange"/>
+                        </StackPanel>
+                        <Grid x:Name="SheetCanvasHost"
+                              HorizontalAlignment="Center" Margin="8,0,8,4"
+                              Width="{Binding LayoutCanvasWidth}"
+                              Height="{Binding LayoutCanvasHeight}">
+                            <!-- Sheet paper -->
+                            <Border Background="#FFFFFF"
+                                    BorderBrush="#888888" BorderThickness="1.5"/>
+                            <!-- Title strip hint (right edge, same fraction the generator reserves) -->
+                            <Grid Margin="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="83*"/>
+                                    <ColumnDefinition Width="17*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="1"
+                                        Background="#F0F0F0"
+                                        BorderBrush="#BBBBBB" BorderThickness="1,0,0,0"/>
+                            </Grid>
+                            <!-- Draggable view boxes -->
+                            <ItemsControl ItemsSource="{Binding SelectedSheet.PlacedViews}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Canvas/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="ContentPresenter">
+                                        <Setter Property="Canvas.Left" Value="{Binding CanvasLeft}"/>
+                                        <Setter Property="Canvas.Top"  Value="{Binding CanvasTop}"/>
+                                    </Style>
+                                </ItemsControl.ItemContainerStyle>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="{Binding CanvasBoxWidth}"
+                                                Height="{Binding CanvasBoxHeight}"
+                                                Cursor="SizeAll"
+                                                ToolTip="{Binding Label}"
+                                                MouseLeftButtonDown="PlacedBox_MouseDown"
+                                                MouseMove="PlacedBox_MouseMove"
+                                                MouseLeftButtonUp="PlacedBox_MouseUp">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="#B3CCEAF1"/>
+                                                    <Setter Property="BorderBrush" Value="#0097BC"/>
+                                                    <Setter Property="BorderThickness" Value="1.5"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                            <Setter Property="BorderBrush" Value="#005F76"/>
+                                                            <Setter Property="BorderThickness" Value="2.5"/>
+                                                            <Setter Property="Background" Value="#CC9FD9E8"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding Label}"
+                                                       FontSize="10"
+                                                       TextWrapping="Wrap"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Margin="3"
+                                                       VerticalAlignment="Center"
+                                                       HorizontalAlignment="Center"
+                                                       TextAlignment="Center"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <!-- Bottom: crop editor for the active view -->
+                <Border Grid.Row="1"
+                        Margin="8,4,8,8"
+                        Background="{StaticResource ContentBg}"
+                        BorderBrush="{StaticResource BorderColor}"
+                        BorderThickness="1">
+                    <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Top"
+                                   Text="Crop View"
+                                   FontSize="14" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,8,0,2"/>
+                        <TextBlock DockPanel.Dock="Top"
+                                   Text="{Binding CropEditor.ViewLabel}"
+                                   FontSize="11" Foreground="{StaticResource MutedTextBrush}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,0,0,4" TextTrimming="CharacterEllipsis"/>
+                        <Border DockPanel.Dock="Top"
+                                Height="1"
+                                Background="{StaticResource DividerBrush}"
+                                Margin="8,0,8,6"/>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
+                                    HorizontalAlignment="Center" Margin="0,4,0,8">
+                            <Button Content="Apply Crop" MinWidth="0" Padding="8,2" Margin="0"
+                                    Command="{Binding CropEditor.ApplyCropCommand}"
+                                    ToolTip="Shrink the view's crop region to the dragged rectangle."/>
+                            <Button Content="Reset Crop" MinWidth="0" Padding="8,2"
+                                    Command="{Binding CropEditor.ResetCropCommand}"
+                                    ToolTip="Restore the crop the view had before this wizard changed it."/>
+                        </StackPanel>
+                        <Grid x:Name="CropEditorHost"
+                              HorizontalAlignment="Center" VerticalAlignment="Top"
+                              Width="396" Height="250" Margin="8,0,8,4">
+                            <Border Background="#F0F0F0"
+                                    BorderBrush="{StaticResource BorderColor}" BorderThickness="1"/>
+                            <TextBlock Text="Click a view box on the sheet above — or click a selected view card a second time — to edit its crop here."
+                                       FontSize="11" Foreground="{StaticResource MutedTextBrush}"
+                                       TextWrapping="Wrap" TextAlignment="Center"
+                                       VerticalAlignment="Center" Margin="30,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding CropEditor.HasView}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Canvas Visibility="{Binding CropEditor.HasView, Converter={StaticResource BoolToVisibility}}">
+                                <Image Canvas.Left="{Binding CropEditor.ImgLeft}"
+                                       Canvas.Top="{Binding CropEditor.ImgTop}"
+                                       Width="{Binding CropEditor.ImgW}"
+                                       Height="{Binding CropEditor.ImgH}"
+                                       Source="{Binding CropEditor.Thumbnail}"
+                                       Stretch="Fill"/>
+                                <!-- Crop rectangle: drag to move -->
+                                <Border Canvas.Left="{Binding CropEditor.OverlayLeft}"
+                                        Canvas.Top="{Binding CropEditor.OverlayTop}"
+                                        Width="{Binding CropEditor.OverlayWidth}"
+                                        Height="{Binding CropEditor.OverlayHeight}"
+                                        Background="#300097BC"
+                                        BorderBrush="{StaticResource ActiveAccent}"
+                                        BorderThickness="1.5"
+                                        Cursor="SizeAll"
+                                        MouseLeftButtonDown="CropRect_MouseDown"
+                                        MouseMove="CropRect_MouseMove"
+                                        MouseLeftButtonUp="CropRect_MouseUp"/>
+                                <!-- Corner grips: drag any corner; the opposite corner stays put -->
+                                <Border Style="{StaticResource CropGripStyle}" Tag="TopLeft" Cursor="SizeNWSE"
+                                        Canvas.Left="{Binding CropEditor.HandleTLLeft}"
+                                        Canvas.Top="{Binding CropEditor.HandleTLTop}"
+                                        MouseLeftButtonDown="CropHandle_MouseDown"
+                                        MouseMove="CropHandle_MouseMove"
+                                        MouseLeftButtonUp="CropHandle_MouseUp"/>
+                                <Border Style="{StaticResource CropGripStyle}" Tag="TopRight" Cursor="SizeNESW"
+                                        Canvas.Left="{Binding CropEditor.HandleTRLeft}"
+                                        Canvas.Top="{Binding CropEditor.HandleTRTop}"
+                                        MouseLeftButtonDown="CropHandle_MouseDown"
+                                        MouseMove="CropHandle_MouseMove"
+                                        MouseLeftButtonUp="CropHandle_MouseUp"/>
+                                <Border Style="{StaticResource CropGripStyle}" Tag="BottomLeft" Cursor="SizeNESW"
+                                        Canvas.Left="{Binding CropEditor.HandleBLLeft}"
+                                        Canvas.Top="{Binding CropEditor.HandleBLTop}"
+                                        MouseLeftButtonDown="CropHandle_MouseDown"
+                                        MouseMove="CropHandle_MouseMove"
+                                        MouseLeftButtonUp="CropHandle_MouseUp"/>
+                                <Border Style="{StaticResource CropGripStyle}" Tag="BottomRight" Cursor="SizeNWSE"
+                                        Canvas.Left="{Binding CropEditor.HandleBRLeft}"
+                                        Canvas.Top="{Binding CropEditor.HandleBRTop}"
+                                        MouseLeftButtonDown="CropHandle_MouseDown"
+                                        MouseMove="CropHandle_MouseMove"
+                                        MouseLeftButtonUp="CropHandle_MouseUp"/>
+                            </Canvas>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Footer -->
+        <Border Grid.Row="1"
+                Background="{StaticResource SidebarBg}"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{StaticResource BorderColor}"
+                Padding="12,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0"
+                        Content="Cancel"
+                        HorizontalAlignment="Left"
+                        Margin="0"
+                        Command="{Binding CancelCommand}"/>
+
+                <!-- Bottom-left progress: visible only during long work
+                     (thumbnail rendering, option views, sheet creation). -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal"
+                            VerticalAlignment="Center" Margin="12,0"
+                            Visibility="{Binding ProgressVisible, Converter={StaticResource BoolToVisibility}}">
+                    <ProgressBar Width="170" Height="14"
+                                 Minimum="0"
+                                 Maximum="{Binding ProgressMax}"
+                                 Value="{Binding ProgressValue, Mode=OneWay}"
+                                 Foreground="{StaticResource ActiveAccent}"/>
+                    <TextBlock Text="{Binding ProgressText}"
+                               Margin="8,0,0,0" FontSize="12"
+                               Foreground="{StaticResource MutedTextBrush}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" MaxWidth="430"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button Content="&lt; Back" Command="{Binding BackCommand}"/>
+                    <Button Content="Next &gt;" Command="{Binding NextCommand}"
+                            Visibility="{Binding NextVisible, Converter={StaticResource BoolToVisibility}}"/>
+                    <Button Content="Create Sheets" Command="{Binding GenerateCommand}"
+                            IsDefault="True" FontWeight="SemiBold"
+                            Visibility="{Binding IsLastStep, Converter={StaticResource BoolToVisibility}}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

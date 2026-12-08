@@ -1,0 +1,13 @@
+# Copy / paste (web copySelectedNodes / pasteNodes): nodes + the connections between them, +40/+40, "-Copy".
+copy STR-ELEV,CAB-KIT
+paste
+expect-nodes 7
+expect-connections 9
+expect STR-ELEV-Copy code "STR-ELEV-Copy"
+paste
+expect-nodes 9
+expect-connections 11
+undo
+undo
+expect-nodes 5
+expect-connections 7

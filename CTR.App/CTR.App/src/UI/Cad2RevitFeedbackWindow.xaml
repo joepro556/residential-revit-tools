@@ -1,0 +1,114 @@
+<Window x:Class="CTR.App.UI.Cad2RevitFeedbackWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CT | Revit — CAD2Revit Import Results"
+        Width="780" Height="560"
+        MinWidth="520" MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        ResizeMode="CanResizeWithGrip"
+        FontFamily="Segoe UI"
+        FontSize="13">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="MutedBrush"  Color="#666666"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#D0D0D0"/>
+
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80"/>
+            <Setter Property="Padding"  Value="10,4"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="CAD2Revit Import Complete"
+                   FontWeight="Bold" FontSize="15"
+                   Margin="0,0,0,4"/>
+
+        <TextBlock Grid.Row="1"
+                   x:Name="SummaryText"
+                   Foreground="{StaticResource MutedBrush}"
+                   Margin="0,0,0,10"
+                   TextWrapping="Wrap"/>
+
+        <TabControl x:Name="ResultsTab" Grid.Row="2">
+            <TabItem Header="Summary">
+                <DockPanel Margin="6">
+                    <ListBox x:Name="SummaryList"
+                             FontFamily="Consolas"
+                             FontSize="12"/>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="Newly Imported / Loaded">
+                <DockPanel Margin="6">
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="Wall types copied from WallTypes.rvt and families auto-loaded from X:\RevitLibrary."
+                               Margin="0,0,0,6"
+                               Foreground="{StaticResource MutedBrush}"/>
+                    <ListBox x:Name="ImportedList"
+                             FontFamily="Consolas"
+                             FontSize="12"/>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="New Map Entries">
+                <DockPanel Margin="6">
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="ACA styles encountered in this DWG that didn't have a mapping yet — added with placeholder values. Open Map Editor to point them at real Revit families/types, then re-import."
+                               Margin="0,0,0,6"
+                               Foreground="{StaticResource MutedBrush}"
+                               TextWrapping="Wrap"/>
+                    <ListBox x:Name="NewMapEntriesList"
+                             FontFamily="Consolas"
+                             FontSize="12"/>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="Failures">
+                <DockPanel Margin="6">
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="Items that couldn't be placed. The text after the colon explains why — usually a missing map entry or a missing host wall."
+                               Margin="0,0,0,6"
+                               Foreground="{StaticResource MutedBrush}"
+                               TextWrapping="Wrap"/>
+                    <StackPanel DockPanel.Dock="Top"
+                                Orientation="Horizontal"
+                                Margin="0,0,0,6">
+                        <Button x:Name="SaveCsvButton"
+                                Content="Save as CSV..."
+                                Height="26"
+                                Click="SaveCsv_Click"
+                                ToolTip="Export every failure (Category, Index, Style, Reason) to a CSV file you can open in Excel."/>
+                        <Button x:Name="CopyFailuresButton"
+                                Content="Copy to Clipboard"
+                                Height="26"
+                                Margin="6,0,0,0"
+                                Click="CopyFailures_Click"
+                                ToolTip="Copy every failure line so you can paste them into an email or doc."/>
+                    </StackPanel>
+                    <ListBox x:Name="FailuresList"
+                             FontFamily="Consolas"
+                             FontSize="11"/>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+
+        <Button Grid.Row="3"
+                Content="Close"
+                Height="28"
+                HorizontalAlignment="Right"
+                Margin="0,10,0,0"
+                IsDefault="True"
+                IsCancel="True"
+                Click="CloseClick"/>
+    </Grid>
+</Window>

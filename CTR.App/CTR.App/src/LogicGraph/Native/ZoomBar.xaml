@@ -1,0 +1,91 @@
+<UserControl x:Class="CTR.App.LogicGraph.Native.ZoomBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="root" VerticalAlignment="Center">
+    <UserControl.Resources>
+        <!-- Flat glyph button; colour comes from the bar's inherited Foreground -->
+        <Style x:Key="FlatButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#1F808080"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Office-style slim slider: hairline track, round thumb, centre tick at 100% -->
+        <Style x:Key="ZoomSlider" TargetType="Slider">
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Width" Value="110"/>
+            <Setter Property="IsMoveToPointEnabled" Value="True"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid>
+                            <Border Height="2" CornerRadius="1" VerticalAlignment="Center" Margin="6,0"
+                                    Background="{TemplateBinding BorderBrush}"/>
+                            <Rectangle x:Name="Tick" Width="1" Height="8" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                       Fill="{TemplateBinding BorderBrush}"/>
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Background="Transparent" BorderThickness="0" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Background="Transparent" BorderThickness="0" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="12" Height="12" Cursor="Hand" Focusable="False"
+                                           Background="{TemplateBinding Foreground}" BorderBrush="{TemplateBinding Background}">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Ellipse Fill="{TemplateBinding Background}" Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1.5"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel Orientation="Horizontal">
+        <Button Style="{StaticResource FlatButton}" Content="&#x2212;" ToolTip="Zoom out (Ctrl + mouse wheel)" Click="Minus_Click"/>
+        <Slider x:Name="slider" Style="{StaticResource ZoomSlider}"
+                Foreground="{Binding Foreground, ElementName=root}" BorderBrush="{Binding BorderBrush, ElementName=root}" Background="{Binding Background, ElementName=root}"
+                Minimum="{Binding Minimum, ElementName=root}" Maximum="{Binding Maximum, ElementName=root}"
+                Value="{Binding Zoom, ElementName=root, Mode=TwoWay}"
+                SmallChange="{Binding Step, ElementName=root}" LargeChange="{Binding Step, ElementName=root}"/>
+        <Button Style="{StaticResource FlatButton}" Content="+" ToolTip="Zoom in (Ctrl + mouse wheel)" Click="Plus_Click"/>
+        <Button Style="{StaticResource FlatButton}" MinWidth="40" ToolTip="Click to reset to 100%" Click="Reset_Click" FontSize="11">
+            <TextBlock Text="{Binding Zoom, ElementName=root, StringFormat={}{0:P0}}"/>
+        </Button>
+    </StackPanel>
+</UserControl>

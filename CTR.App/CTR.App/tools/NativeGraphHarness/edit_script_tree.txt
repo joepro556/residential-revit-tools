@@ -1,0 +1,70 @@
+# Native Logic Tree (pass 4) — session Tree* ops against registry_layout.json.
+# Start: STR-ELEV:A → CAB-KIT (node-level dependent, Walnut N/A), STR-PLAN:Standard → ELC-LIGHT (sub); EXT-DECK unplaced.
+print-tree
+expect-tree STR-ELEV_[OPT]
+expect-tree ELC-LIGHT_[SUB]
+expect-tree ·_Walnut_N/A
+expect-roots 0
+
+# Unplaced option → explicit root; a placed one is refused.
+tree-root EXT-DECK
+expect-roots 1
+tree-root STR-ELEV
+expect-roots 1
+
+# A placed Option can't be added from the Available list (web rule) but a drag inside the tree MOVES it.
+tree-child EXT-DECK STR-PLAN 1
+expect-roots 1
+tree-child EXT-DECK STR-PLAN 1 move
+expect-roots 0
+expect-tree ·_Extended__(1_child)
+tree-child EXT-DECK STR-PLAN 1 move
+expect-tree ·_Extended__(1_child)
+
+# Cycle: STR-PLAN under EXT-DECK (EXT-DECK's ancestor is STR-PLAN) → refused.
+tree-child STR-PLAN EXT-DECK 0 move
+expect-tree ·_Extended__(1_child)
+
+# A SubOption may hang under several parents.
+tree-child ELC-LIGHT STR-ELEV 1
+expect-tree ELC-LIGHT_[SUB]_shared×2
+
+# Required: three values → the picker, nothing changes yet; then Oak.
+tree-required CAB-KIT STR-ELEV 0
+expect-connections 9
+tree-required CAB-KIT STR-ELEV 0 Oak
+expect-tree CAB-KIT_[OPT]_REQ→Oak
+expect-tree ·_Oak_REQ
+expect-connections 9
+
+# A node-level (from 'node') dependent link shows the child under EVERY parent value;
+# making it required under one value splits it into value-level links first (web splitNodeLevelConnection).
+connect STR-PLAN:node CAB-KIT:node
+kind conn-10 dependent
+expect-connections 10
+print-tree
+tree-required CAB-KIT STR-PLAN 1 Maple
+expect-connections 11
+print-tree
+tree-optional CAB-KIT STR-PLAN 1
+expect-connections 11
+
+# N/A under this parent, then optional again.
+tree-na CAB-KIT Maple STR-ELEV 0
+expect-tree ·_Maple_N/A
+tree-optional CAB-KIT STR-ELEV 0
+print-tree
+
+# Shared sub leaves one parent; removing a parent orphans its children to roots.
+tree-unparent ELC-LIGHT STR-ELEV 1
+tree-remove EXT-DECK
+expect-roots 0
+# STR-PLAN's children (ELC-LIGHT and, via the split link, CAB-KIT) become explicit roots.
+tree-remove STR-PLAN
+expect-roots 2
+expect-tree ELC-LIGHT_[SUB]
+undo
+expect-roots 0
+redo
+expect-roots 2
+print-tree

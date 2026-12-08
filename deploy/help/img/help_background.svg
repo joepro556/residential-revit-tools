@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="400"
+   height="380"
+   viewBox="0 0 105.83333 100.54166"
+   version="1.1"
+   id="svg1"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1">
+    <rect
+       x="1584"
+       y="573"
+       width="204"
+       height="61.5"
+       id="rect9684" />
+  </defs>
+  <g
+     id="layer1">
+    <g
+       id="g9684"
+       transform="matrix(0.53541201,0,0,0.53541201,-217.69203,-55.391815)"
+       style="mix-blend-mode:multiply;fill:#bdbdbd;fill-opacity:1;fill-rule:evenodd">
+      <path
+         style="fill:#afc6e9;fill-opacity:1;fill-rule:evenodd;stroke-width:0.365256;stroke-linecap:round;stroke-linejoin:bevel;stroke-miterlimit:0.2;stroke-dasharray:none"
+         d="m 411.82132,242.06375 0.008,-43.922 1.72605,1.98649 c 0.9493,1.09257 2.34238,2.55718 3.09576,3.25466 l 1.36971,1.26817 v 37.74529 37.74529 h 87.11364 87.11348 v -82.91304 -82.91305 h -21.91534 -21.91535 v -2.92204 -2.92205 h 25.02003 25.02001 v 88.75714 88.75713 h -93.32243 -93.32284 z"
+         id="path9682" />
+      <text
+         xml:space="preserve"
+         transform="matrix(0.65714723,0,0,0.65714723,-589.4996,-136.27718)"
+         id="text9684"
+         style="font-size:16px;font-family:'Trebuchet MS';-inkscape-font-specification:'Trebuchet MS, Normal';text-align:end;writing-mode:lr-tb;direction:ltr;white-space:pre;shape-inside:url(#rect9684);fill:#b3b3b3;fill-rule:evenodd;stroke-width:1;stroke-linecap:round;stroke-linejoin:bevel;stroke-miterlimit:0.2;stroke-dasharray:none"
+         x="204"
+         y="0"><tspan
+           x="1651.2553"
+           y="621.39375"
+           id="tspan4"><tspan
+             style="font-size:53.3333px"
+             id="tspan3">REVIT</tspan></tspan></text>
+      <text
+         xml:space="preserve"
+         style="font-size:26px;font-family:'Trebuchet MS';-inkscape-font-specification:'Trebuchet MS, Normal';writing-mode:lr-tb;direction:ltr;opacity:0.741131;fill:#f2f2f2;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.494168;stroke-linecap:round;stroke-miterlimit:0.2;paint-order:fill markers stroke"
+         x="412.18546"
+         y="128.7"
+         id="text13"><tspan
+           id="tspan13"
+           style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:26px;font-family:'Trebuchet MS';-inkscape-font-specification:'Trebuchet MS, Bold';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;fill:#f2f2f2;stroke-width:0.494168"
+           x="412.18546"
+           y="128.7">Community</tspan><tspan
+           style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:26px;font-family:'Trebuchet MS';-inkscape-font-specification:'Trebuchet MS, Bold';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;fill:#f2f2f2;stroke-width:0.494168"
+           x="412.18546"
+           y="161.1"
+           id="tspan14">Tools</tspan></text>
+    </g>
+  </g>
+</svg>

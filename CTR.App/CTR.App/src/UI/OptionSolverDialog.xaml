@@ -1,0 +1,318 @@
+<Window x:Class="CTR.App.UI.OptionSolverDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:CTR.App.UI.ViewModels"
+        Title="Option Solver"
+        Width="980" Height="680"
+        MinWidth="820" MinHeight="500"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="13"
+        Background="{DynamicResource SidebarBg}">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+
+        <!-- Palette -->
+        <SolidColorBrush x:Key="ContentBg"                Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="SidebarBg"                Color="#F5F5F5"/>
+        <SolidColorBrush x:Key="BorderColor"              Color="#D0D0D0"/>
+        <SolidColorBrush x:Key="ActiveAccent"             Color="#0097BC"/>
+        <SolidColorBrush x:Key="ActiveBg"                 Color="#CCEAF1"/>
+        <SolidColorBrush x:Key="MutedTextBrush"           Color="#666666"/>
+        <SolidColorBrush x:Key="DisabledForegroundBrush"  Color="#B4B4B4"/>
+        <SolidColorBrush x:Key="RequiredForegroundBrush"  Color="#8B0000"/>
+        <SolidColorBrush x:Key="DividerBrush"             Color="#E5E5E5"/>
+
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="86"/>
+            <Setter Property="Padding"  Value="12,4"/>
+            <Setter Property="Margin"   Value="6,0,0,0"/>
+        </Style>
+
+        <!-- Sidebar item: hover highlight + active state with CT | Revit-blue
+             left accent. The bottom border stays gray for every row; the
+             active row gets the left accent painted on a separate Border
+             (so the bottom border keeps its own colour) plus a light-blue
+             background that complements the accent. -->
+        <Style x:Key="CategoryItemStyle" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderColor}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <Grid>
+                                <Border x:Name="LeftAccent"
+                                        Width="3"
+                                        HorizontalAlignment="Left"
+                                        Background="Transparent"/>
+                                <ContentPresenter Margin="{TemplateBinding Padding}"
+                                                  HorizontalAlignment="Stretch"
+                                                  VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EBEBEB"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd"         Property="Background" Value="{StaticResource ActiveBg}"/>
+                                <Setter TargetName="LeftAccent" Property="Background" Value="{StaticResource ActiveAccent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Category sidebar row (rendered inside the ListBox). -->
+        <DataTemplate DataType="{x:Type vm:CategoryViewModel}">
+            <TextBlock Text="{Binding SidebarLabel}"
+                       FontWeight="Bold"
+                       FontSize="13"/>
+        </DataTemplate>
+
+        <!-- Single radio button. Owner.GroupKey drives WPF's mutual exclusion. -->
+        <DataTemplate DataType="{x:Type vm:OptionValueViewModel}">
+            <RadioButton GroupName="{Binding Owner.GroupKey}"
+                         Content="{Binding DisplayName}"
+                         IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                         IsEnabled="{Binding IsEnabled}"
+                         ToolTip="{Binding DependencyTooltip}"
+                         ToolTipService.ShowOnDisabled="True"
+                         Margin="0,2"
+                         Padding="4,1">
+                <RadioButton.Style>
+                    <Style TargetType="RadioButton">
+                        <Style.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="{StaticResource DisabledForegroundBrush}"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </RadioButton.Style>
+            </RadioButton>
+        </DataTemplate>
+
+        <!-- One option: label + indented radio group + faint divider underneath. -->
+        <DataTemplate DataType="{x:Type vm:OptionViewModel}">
+            <StackPanel Margin="0,8,0,4">
+                <StackPanel Orientation="Horizontal" Margin="{Binding HeaderMargin}">
+                    <TextBlock Text="↳ "
+                               FontSize="13"
+                               Visibility="{Binding IsDependentOption, Converter={StaticResource BoolToVisibility}}"/>
+                    <TextBlock Text="{Binding Header}" FontSize="13">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="Black"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsRequired}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource RequiredForegroundBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+
+                <ItemsControl ItemsSource="{Binding Values}" Margin="{Binding ValuesMargin}"/>
+
+                <Border Height="1" Background="{StaticResource DividerBrush}" Margin="0,8,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ============================================================
+             Three-pane workspace: categories | options | summary + stats
+             ============================================================ -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="200"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="300"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: category sidebar. The 8px top padding pushes the first
+                 row down to align with the Option Values box's top border. -->
+            <ListBox Grid.Column="0"
+                     x:Name="CategoryList"
+                     ItemsSource="{Binding Categories}"
+                     SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                     ItemContainerStyle="{StaticResource CategoryItemStyle}"
+                     Background="{StaticResource SidebarBg}"
+                     BorderThickness="0"
+                     Padding="0,8,0,0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+
+            <!-- Center: Option Values box. Full 4-side border so it visually
+                 matches the Solve Selections / Stats cards. Sits flush with
+                 the column boundary; the sidebar's 1px overlap (above) covers
+                 this box's left border at the active row. -->
+            <Border Grid.Column="1"
+                    Margin="0,8,0,8"
+                    Background="{StaticResource ContentBg}"
+                    BorderBrush="{StaticResource BorderColor}"
+                    BorderThickness="1">
+                <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="Option Values"
+                               FontSize="14" FontWeight="SemiBold"
+                               HorizontalAlignment="Center"
+                               Margin="0,8,0,4"/>
+                    <Border DockPanel.Dock="Top"
+                            Height="1"
+                            Background="{StaticResource DividerBrush}"
+                            Margin="16,0,16,0"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Padding="0,4,4,0">
+                        <ItemsControl ItemsSource="{Binding SelectedCategory.Options}"
+                                      Margin="16,4,16,16"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- Right: Solve Selections (top) + Solve Stats (bottom) -->
+            <Grid Grid.Column="2"
+                  Background="{StaticResource SidebarBg}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Solve Selections card -->
+                <Border Grid.Row="0"
+                        Margin="8,8,8,4"
+                        Background="{StaticResource ContentBg}"
+                        BorderBrush="{StaticResource BorderColor}"
+                        BorderThickness="1">
+                    <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Top"
+                                   Text="Solve Selections"
+                                   FontSize="14" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,8,0,4"/>
+                        <Border DockPanel.Dock="Top"
+                                Height="1"
+                                Background="{StaticResource DividerBrush}"
+                                Margin="8,0,8,0"/>
+                        <Border DockPanel.Dock="Bottom"
+                                Background="{StaticResource SidebarBg}"
+                                BorderBrush="{StaticResource BorderColor}"
+                                BorderThickness="0,1,0,0"
+                                Padding="10,6">
+                            <TextBlock TextAlignment="Center" FontSize="12">
+                                <Run Text="Selected: "/>
+                                <Run Text="{Binding SelectedCount, Mode=OneWay}" FontWeight="SemiBold"/>
+                                <Run Text="    Required: "
+                                     Foreground="{StaticResource RequiredForegroundBrush}"/>
+                                <Run Text="{Binding RequiredCount, Mode=OneWay}"
+                                     FontWeight="SemiBold"
+                                     Foreground="{StaticResource RequiredForegroundBrush}"/>
+                            </TextBlock>
+                        </Border>
+                        <ListBox ItemsSource="{Binding Selections}"
+                                 BorderThickness="0"
+                                 Background="Transparent"
+                                 FontFamily="Consolas"
+                                 FontSize="12"
+                                 HorizontalContentAlignment="Stretch"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                    </DockPanel>
+                </Border>
+
+                <!-- Solve Stats card (placeholders) -->
+                <Border Grid.Row="1"
+                        Margin="8,4,8,8"
+                        Background="{StaticResource ContentBg}"
+                        BorderBrush="{StaticResource BorderColor}"
+                        BorderThickness="1">
+                    <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Top"
+                                   Text="Solve Stats"
+                                   FontSize="14" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,8,0,4"/>
+                        <Border DockPanel.Dock="Top"
+                                Height="1"
+                                Background="{StaticResource DividerBrush}"
+                                Margin="8,0,8,0"/>
+                        <Grid Margin="12,8,12,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>  <!-- Model Name -->
+                                <RowDefinition Height="Auto"/>  <!-- Number -->
+                                <RowDefinition Height="6"/>     <!-- spacer -->
+                                <RowDefinition Height="Auto"/>  <!-- Bedrooms -->
+                                <RowDefinition Height="Auto"/>  <!-- Baths (Half/Full) -->
+                                <RowDefinition Height="6"/>     <!-- spacer -->
+                                <RowDefinition Height="Auto"/>  <!-- Total Sq. Footage -->
+                                <RowDefinition Height="Auto"/>  <!-- Total Build Cost -->
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Model Name"        Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Stats.ModelName}"        Margin="0,1"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Number"            Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Stats.ModelNumber}"      Margin="0,1"/>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Bedrooms"          Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Stats.Bedrooms}"         Margin="0,1"/>
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Baths (Half/Full)" Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Stats.Baths}"            Margin="0,1"/>
+
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Total Sq. Footage" Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding Stats.TotalSqFootage}"   Margin="0,1"/>
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Total Build Cost"  Foreground="{StaticResource MutedTextBrush}" Margin="0,1"/>
+                            <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding Stats.TotalBuildCost}"   Margin="0,1"/>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Footer: Validate / Preview / Solve / Cancel -->
+        <Border Grid.Row="1"
+                Background="{StaticResource SidebarBg}"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{StaticResource BorderColor}"
+                Padding="12,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0"
+                        Content="Validate"
+                        HorizontalAlignment="Left"
+                        Margin="0"
+                        Command="{Binding ValidateCommand}"/>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="Preview" Command="{Binding PreviewCommand}"/>
+                    <Button Content="Solve"   Command="{Binding SolveCommand}"   IsDefault="True"/>
+                    <Button Content="Cancel"  Command="{Binding CancelCommand}"  IsCancel="True"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

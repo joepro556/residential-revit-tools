@@ -1,0 +1,143 @@
+<Window x:Class="CTR.App.UI.Wiring3DDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="3D Wiring"
+        Height="680" Width="560"
+        MinHeight="480" MinWidth="460"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="Padding"  Value="12,4" />
+            <Setter Property="Margin"   Value="6,0,0,0" />
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style x:Key="LengthBox" TargetType="TextBox">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Width" Value="90" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Margin="0,0,0,8"
+                   Text="Draws each ticked circuit's wires as conduit runs: inside the wall between devices in the same or a joined wall, otherwise up into the ceiling space (or down into the floor below on upper floors), across and back down; homeruns run to the top of the panel. Once drawn, edit the runs with Revit's own conduit tools." />
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,4">
+            <Button Content="Select All" Width="90" Height="22" Margin="0,0,6,0" Click="SelectAll_Click" />
+            <Button Content="Select None" Width="90" Height="22" Margin="0" Click="SelectNone_Click" />
+            <TextBlock x:Name="CountText" VerticalAlignment="Center" Foreground="#666" FontSize="11" Margin="14,0,0,0" />
+        </StackPanel>
+
+        <Border Grid.Row="2" BorderBrush="#CCCCCC" BorderThickness="1" Background="White">
+            <ListBox x:Name="Items" BorderThickness="0">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                  IsEnabled="{Binding IsRoutable}"
+                                  ToolTip="{Binding ToolTip}"
+                                  Margin="2,1"
+                                  Checked="Item_Changed" Unchecked="Item_Changed">
+                            <TextBlock Text="{Binding Display}" />
+                        </CheckBox>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <GroupBox Grid.Row="3" Header="Routing" Margin="0,10,0,0" Padding="8,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FieldLabel}" Text="Upper floors fed from:" />
+                <ComboBox Grid.Row="0" Grid.Column="1" x:Name="FeedCombo" Height="24" Width="260" HorizontalAlignment="Left"
+                          ToolTip="Floors with a framed floor below (not a slab): which side devices are cabled from when they aren't in the same or a joined wall.">
+                    <ComboBoxItem Content="Whichever is shorter (auto)" Tag="Auto" />
+                    <ComboBoxItem Content="Above the ceiling (attic)" Tag="Above" />
+                    <ComboBoxItem Content="Below the floor (floor joists)" Tag="Below" />
+                </ComboBox>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource FieldLabel}" Margin="0,6,8,0" Text="In-wall run above the box:" />
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="RiseBox" Style="{StaticResource LengthBox}" Margin="0,6,0,0"
+                         ToolTip="Cables between devices in the same wall run horizontally this far above the higher box top. A bare number is inches." />
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource FieldLabel}" Margin="0,6,8,0" Text="Run height above the ceiling:" />
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="PlenumBox" Style="{StaticResource LengthBox}" Margin="0,6,0,0"
+                         ToolTip="Cables in the ceiling space (and the floor joists above a lower floor) run this far above the top of the ceiling. A bare number is inches." />
+
+                <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource FieldLabel}" Margin="0,6,8,0" Text="Homeruns, distance from walls:" />
+                <TextBox Grid.Row="3" Grid.Column="1" x:Name="HomerunOffsetBox" Style="{StaticResource LengthBox}" Margin="0,6,0,0"
+                         ToolTip="Homeruns run in bundles beside the walls, never on top of them: the cable nearest a wall stays this far from its face. A bare number is inches." />
+            </Grid>
+        </GroupBox>
+
+        <GroupBox Grid.Row="4" Header="Conduit" Margin="0,8,0,0" Padding="8,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FieldLabel}" Text="Type:" />
+                <ComboBox Grid.Row="0" Grid.Column="1" x:Name="TypeCombo" Height="24" Width="330" HorizontalAlignment="Left"
+                          DisplayMemberPath="Display" SelectionChanged="Type_Changed"
+                          ToolTip="The conduit type every run is drawn with. Its bend joins the pieces at each corner, so Revit's own tools can move, raise and trim the runs afterwards. A type without fittings bends the conduit itself (the bends count in the run's length)." />
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource FieldLabel}" Margin="0,6,8,0" Text="Size:" />
+                <ComboBox Grid.Row="1" Grid.Column="1" x:Name="SizeCombo" Height="24" Width="110" HorizontalAlignment="Left"
+                          Margin="0,6,0,0" DisplayMemberPath="Label"
+                          ToolTip="Trade size. Runs side by side are spaced its outside diameter plus an inch apart (2&quot; at least); a jog shorter than two bend radii is straightened out." />
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" x:Name="ConduitNote" TextWrapping="Wrap"
+                           Foreground="#666" FontSize="11" Margin="0,6,0,0" />
+            </Grid>
+        </GroupBox>
+
+        <StackPanel Grid.Row="5" Margin="0,8,0,0">
+            <CheckBox x:Name="ReplaceCheck" Content="Replace the 3D wiring already drawn for the ticked circuits"
+                      ToolTip="Runs with Wire.Edited = Yes (drawn from lines, or ticked on any piece) are always kept." />
+            <TextBlock x:Name="ErrorText" Foreground="#C62828" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed" />
+        </StackPanel>
+
+        <Grid Grid.Row="6" Margin="0,12,0,0">
+            <Button x:Name="RemoveButton" HorizontalAlignment="Left" Margin="0" Click="RemoveAll_Click"
+                    ToolTip="Delete every run 3D Wiring (or Draw from Lines) has drawn in this model, kept ones included." />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="CreateButton" Content="Create" IsDefault="True" Click="Create_Click" />
+                <Button Content="Cancel" IsCancel="True" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

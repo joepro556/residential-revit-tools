@@ -1,0 +1,1116 @@
+/*
+ * CTR Database Manager - Tab-specific styles
+ * Loads after common.css. Shared chrome (vars, tab-bar, buttons, toasts, modals) lives there.
+ */
+
+/* .connection-dot + pulse keyframe live in common.css */
+
+/* ==========================================================================
+   MAIN GRID - 4-PANEL LAYOUT
+   ========================================================================== */
+
+.main-grid {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    gap: 0;
+    min-height: 0;
+}
+
+.top-row {
+    display: flex;
+    flex: 65;
+    gap: 8px;
+    min-height: 0;
+}
+
+.row-divider {
+    height: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: row-resize;
+    flex-shrink: 0;
+}
+
+.divider-handle {
+    width: 40px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    transition: background var(--transition-fast);
+}
+
+.row-divider:hover .divider-handle {
+    background: var(--ctr-blue);
+}
+
+.bottom-row {
+    display: flex;
+    flex: 35;
+    gap: 8px;
+    min-height: 0;
+}
+
+/* ==========================================================================
+   PANEL VARIANTS
+   ========================================================================== */
+
+.tables-panel {
+    width: 280px;
+    min-width: 200px;
+    flex-shrink: 0;
+}
+
+.editor-panel {
+    flex: 1;
+    min-width: 0;
+}
+
+.generator-panel {
+    flex: 6;
+    min-width: 0;
+}
+
+.templates-panel {
+    flex: 4;
+    min-width: 0;
+}
+
+.action-divider {
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+    margin: 0 4px;
+}
+
+/* ==========================================================================
+   TABLES PANEL
+   ========================================================================== */
+
+.panel-search {
+    padding: 8px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.panel-search input {
+    width: 100%;
+    padding: 6px 10px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 12px;
+    outline: none;
+    transition: border-color var(--transition-fast);
+}
+
+.panel-search input:focus {
+    border-color: var(--border-focus);
+}
+
+.table-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px;
+}
+
+.table-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-secondary);
+    transition: all 0.1s;
+    user-select: none;
+}
+
+.table-item:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.table-item.active {
+    background: var(--bg-selected);
+    color: var(--ctr-blue);
+    font-weight: 500;
+}
+
+[data-theme="dark"] .table-item.active {
+    color: var(--ctr-green);
+}
+
+.table-item-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    opacity: 0.6;
+}
+
+.table-item.active .table-item-icon {
+    opacity: 1;
+}
+
+.table-item-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.table-item-count {
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--bg-input);
+    padding: 1px 6px;
+    border-radius: 8px;
+}
+
+.table-item-context {
+    display: none;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.table-item:hover .table-item-context {
+    display: block;
+}
+
+/* ==========================================================================
+   TABLE EDITOR
+   ========================================================================== */
+
+.editor-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    background: var(--bg-panel-header);
+    border-bottom: 1px solid var(--border-light);
+    flex-shrink: 0;
+}
+
+.toolbar-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.toolbar-sep {
+    color: var(--border);
+}
+
+.toolbar-input {
+    padding: 4px 8px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 11px;
+    width: 160px;
+    outline: none;
+}
+
+.toolbar-input:focus {
+    border-color: var(--border-focus);
+}
+
+.editor-content {
+    flex: 1;
+    overflow: auto;
+    position: relative;
+}
+
+/* Empty State */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 40px;
+    text-align: center;
+}
+
+.empty-state h2 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-top: 16px;
+}
+
+.empty-state p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.empty-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-muted);
+    font-size: 12px;
+    padding: 20px;
+    text-align: center;
+}
+
+/* Spreadsheet Table */
+.spreadsheet-wrapper {
+    min-width: 100%;
+    display: inline-block;
+}
+
+.spreadsheet {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.spreadsheet thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.spreadsheet th {
+    background: var(--bg-panel-header);
+    border: 1px solid var(--border);
+    border-top: none;
+    padding: 0;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+    user-select: none;
+    position: relative;
+}
+
+.col-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    cursor: pointer;
+}
+
+.col-header:hover {
+    background: var(--bg-hover);
+}
+
+.col-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.col-type-badge {
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: var(--bg-input);
+    color: var(--text-muted);
+}
+
+.col-sort-icon {
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+/* Pick Element button (Revit mode) */
+.pick-element-btn {
+    background: var(--ctr-blue);
+    color: white;
+    border: none;
+    border-radius: 3px;
+    font-size: 11px;
+    padding: 1px 6px;
+    cursor: pointer;
+    line-height: 1;
+    transition: background var(--transition-fast);
+    flex-shrink: 0;
+}
+
+.pick-element-btn:hover {
+    background: var(--ctr-blue-dark);
+}
+
+[data-theme="dark"] .pick-element-btn {
+    background: var(--ctr-green);
+    color: var(--bg-app);
+}
+
+[data-theme="dark"] .pick-element-btn:hover {
+    background: var(--ctr-green-dark);
+}
+
+/* Column resize handle */
+.col-resize {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    cursor: col-resize;
+}
+
+.col-resize:hover {
+    background: var(--ctr-blue);
+}
+
+/* Row checkbox column */
+.spreadsheet th.col-checkbox,
+.spreadsheet td.col-checkbox {
+    width: 36px;
+    text-align: center;
+    padding: 0;
+}
+
+.spreadsheet td {
+    border: 1px solid var(--border-light);
+    padding: 0;
+    vertical-align: middle;
+}
+
+.spreadsheet tbody tr:nth-child(even) {
+    background: var(--bg-row-alt);
+}
+
+.spreadsheet tbody tr:hover {
+    background: var(--bg-hover);
+}
+
+.spreadsheet tbody tr.selected {
+    background: var(--bg-selected);
+}
+
+/* Cell Input */
+.cell-input {
+    width: 100%;
+    padding: 5px 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-family: inherit;
+    outline: none;
+}
+
+.cell-input:focus {
+    background: var(--bg-input);
+    box-shadow: inset 0 0 0 2px var(--border-focus);
+}
+
+.cell-checkbox {
+    cursor: pointer;
+    accent-color: var(--ctr-blue);
+}
+
+[data-theme="dark"] .cell-checkbox {
+    accent-color: var(--ctr-green);
+}
+
+.cell-null {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 11px;
+    padding: 5px 8px;
+}
+
+/* Add Row Placeholder */
+.add-row-placeholder {
+    cursor: pointer;
+}
+
+.add-row-placeholder td {
+    border: 1px dashed var(--border) !important;
+    border-top: none !important;
+    padding: 6px 8px !important;
+    text-align: center;
+}
+
+.add-row-placeholder:hover td {
+    background: var(--bg-hover);
+}
+
+.add-row-hint {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-style: italic;
+}
+
+.add-row-placeholder:hover .add-row-hint {
+    color: var(--ctr-blue);
+}
+
+/* ==========================================================================
+   NODE GENERATOR PANEL
+   ========================================================================== */
+
+.generator-content {
+    flex: 1;
+    overflow: hidden;
+}
+
+.generator-layout {
+    display: flex;
+    height: 100%;
+    gap: 0;
+}
+
+.field-picker {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+    min-width: 0;
+}
+
+.picker-controls {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.picker-select-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.picker-select-group label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: var(--text-muted);
+}
+
+.picker-select-group select {
+    padding: 4px 6px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 11px;
+    outline: none;
+    cursor: pointer;
+}
+
+.picker-select-group select:focus {
+    border-color: var(--border-focus);
+}
+
+.field-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px;
+}
+
+.field-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.field-item:hover {
+    background: var(--bg-hover);
+}
+
+.field-item input[type="checkbox"] {
+    accent-color: var(--ctr-blue);
+}
+
+.field-item-name {
+    flex: 1;
+}
+
+.field-item-value {
+    color: var(--text-muted);
+    font-size: 10px;
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.field-item-type {
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--bg-input);
+    color: var(--text-muted);
+}
+
+.field-picker > .btn-sm {
+    margin: 8px;
+}
+
+/* Node Preview (right side) */
+.node-preview-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.preview-header {
+    padding: 8px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.preview-header label {
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+}
+
+.preview-header input {
+    width: 100%;
+    padding: 4px 6px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 12px;
+    outline: none;
+}
+
+.preview-header input:focus {
+    border-color: var(--border-focus);
+}
+
+.node-fields-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px;
+}
+
+.node-field-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    border-left: 3px solid var(--ctr-blue);
+    margin-bottom: 2px;
+    background: var(--bg-input);
+}
+
+.node-field-item .field-name {
+    font-weight: 500;
+}
+
+.node-field-item .field-value {
+    flex: 1;
+    color: var(--text-secondary);
+}
+
+.node-field-item .field-source {
+    font-size: 9px;
+    color: var(--text-muted);
+}
+
+.node-field-item .remove-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 0 2px;
+}
+
+.node-field-item .remove-btn:hover {
+    color: var(--danger);
+}
+
+.preview-actions {
+    padding: 6px 8px;
+    border-top: 1px solid var(--border-light);
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* ==========================================================================
+   NODE TEMPLATES PANEL
+   ========================================================================== */
+
+.templates-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+}
+
+.template-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.template-card:hover {
+    border-color: var(--ctr-blue);
+    box-shadow: var(--shadow-sm);
+}
+
+.template-card-title {
+    font-weight: 600;
+    font-size: 12px;
+    margin-bottom: 4px;
+}
+
+.template-card-desc {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.template-card-info {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.template-card-connectors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+
+.connector-tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: var(--info-bg);
+    color: var(--ctr-blue);
+    border: 1px solid rgba(0, 151, 188, 0.2);
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-theme="dark"] .connector-tag {
+    color: var(--ctr-green);
+    background: rgba(160, 206, 103, 0.1);
+    border-color: rgba(160, 206, 103, 0.2);
+}
+
+.connector-more {
+    font-size: 10px;
+    color: var(--text-muted);
+    padding: 1px 4px;
+}
+
+.template-card-actions {
+    display: flex;
+    gap: 4px;
+    margin-top: 6px;
+}
+
+/* ==========================================================================
+   MODALS (database manager uses .modal-dialog box layout)
+   ========================================================================== */
+
+.modal-overlay {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.modal-dialog {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    width: 460px;
+    max-width: 90vw;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    animation: slideUp 0.15s;
+}
+
+.modal-dialog.modal-sm {
+    width: 380px;
+}
+
+@keyframes slideUp {
+    from { transform: translateY(8px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.modal-header h2 {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: var(--text-muted);
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 4px;
+}
+
+.modal-close:hover {
+    color: var(--text-primary);
+}
+
+.modal-body {
+    padding: 16px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+}
+
+/* ==========================================================================
+   FORMS
+   ========================================================================== */
+
+.form-group {
+    margin-bottom: 12px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-size: 13px;
+    outline: none;
+    transition: border-color var(--transition-fast);
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: var(--border-focus);
+}
+
+.form-hint {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+}
+
+.form-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.form-row .flex-2 { flex: 2; }
+.form-row .flex-3 { flex: 3; }
+
+.form-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.form-check input {
+    accent-color: var(--ctr-blue);
+}
+
+.form-check label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+/* ==========================================================================
+   CONNECTION STATUS (inside dialogs)
+   ========================================================================== */
+
+.connection-status {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    font-size: 12px;
+}
+
+.connection-status.success {
+    background: var(--success-bg);
+    border: 1px solid var(--success);
+    color: #166534;
+}
+
+[data-theme="dark"] .connection-status.success {
+    color: #86efac;
+}
+
+.connection-status.error {
+    background: var(--danger-bg);
+    border: 1px solid var(--danger);
+    color: #991b1b;
+}
+
+[data-theme="dark"] .connection-status.error {
+    color: #fca5a5;
+}
+
+.connection-status.loading {
+    background: var(--info-bg);
+    border: 1px solid var(--ctr-blue);
+    color: var(--ctr-blue-dark);
+}
+
+[data-theme="dark"] .connection-status.loading {
+    color: var(--ctr-blue-light);
+}
+
+/* ==========================================================================
+   COLUMN BUILDER (Create Table Dialog)
+   ========================================================================== */
+
+.column-builder {
+    margin-top: 8px;
+}
+
+.column-builder > label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.column-builder-header {
+    display: grid;
+    grid-template-columns: 1fr 140px 60px 80px 28px;
+    gap: 6px;
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: var(--text-muted);
+}
+
+.column-builder-row {
+    display: grid;
+    grid-template-columns: 1fr 140px 60px 80px 28px;
+    gap: 6px;
+    padding: 4px 8px;
+    align-items: center;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.column-builder-row.locked {
+    opacity: 0.6;
+}
+
+.column-builder-row input[type="text"] {
+    padding: 4px 6px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 12px;
+    outline: none;
+}
+
+.column-builder-row input[type="text"]:focus {
+    border-color: var(--border-focus);
+}
+
+.column-builder-row select {
+    padding: 4px 4px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 11px;
+    outline: none;
+}
+
+.column-builder-row input[type="checkbox"] {
+    accent-color: var(--ctr-blue);
+    justify-self: center;
+}
+
+.column-builder-row .remove-col-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    text-align: center;
+}
+
+.column-builder-row .remove-col-btn:hover {
+    color: var(--danger);
+}
+
+.lock-icon {
+    font-size: 12px;
+    text-align: center;
+}
+
+/* ==========================================================================
+   COLUMN PICKER DIALOG
+   ========================================================================== */
+
+.picker-description {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+}
+
+.picker-select-all {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+}
+
+.picker-select-all input {
+    accent-color: var(--ctr-blue);
+}
+
+.picker-select-all label {
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--text-primary);
+}
+
+.column-picker-list {
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.column-picker-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.column-picker-item:hover {
+    background: var(--bg-hover);
+}
+
+.column-picker-item input {
+    accent-color: var(--ctr-blue);
+}
+
+.column-picker-item label {
+    flex: 1;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--text-primary);
+}
+
+.column-picker-item .col-type-badge {
+    font-size: 9px;
+}
+
+/* ==========================================================================
+   CONTEXT MENU
+   ========================================================================== */
+
+.context-menu {
+    position: fixed;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    padding: 4px;
+    min-width: 160px;
+    z-index: 200;
+}
+
+.context-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.1s;
+}
+
+.context-menu-item:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.context-menu-item.danger:hover {
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+.context-menu-item.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.context-menu-sep {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 0;
+}

@@ -1,0 +1,157 @@
+<Window x:Class="CTR.App.UI.SmartFilterDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Smart Filter"
+        Height="640" Width="470"
+        MinHeight="560" MinWidth="440"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="Padding"  Value="12,4" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" /> <!-- category pick row -->
+            <RowDefinition Height="Auto" /> <!-- selected count -->
+            <RowDefinition Height="*"    /> <!-- parameter columns -->
+            <RowDefinition Height="Auto" /> <!-- Filter button -->
+            <RowDefinition Height="Auto" /> <!-- filtered count -->
+            <RowDefinition Height="Auto" /> <!-- Apply / Close -->
+        </Grid.RowDefinitions>
+
+        <!-- Category multi-pick + Pick -->
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*"    />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0"
+                       Text="Filter"
+                       VerticalAlignment="Center"
+                       Margin="0,0,10,0" />
+            <!-- IsEditable + IsReadOnly so the face shows a summary string
+                 ("3 categories") we set from code, while the dropdown items
+                 are checkboxes that keep the popup open when toggled. -->
+            <ComboBox Grid.Column="1"
+                      x:Name="CategoryCombo"
+                      IsEditable="True"
+                      IsReadOnly="True"
+                      Height="26"
+                      VerticalContentAlignment="Center"
+                      Text="Categories">
+                <ComboBox.ItemContainerStyle>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                </ComboBox.ItemContainerStyle>
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                  Content="{Binding Display}"
+                                  Checked="CategoryCheck_Changed"
+                                  Unchecked="CategoryCheck_Changed" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Grid.Column="2"
+                    x:Name="PickButton"
+                    Content="▸ Pick"
+                    Margin="10,0,0,0"
+                    Click="Pick_Click"
+                    ToolTip="Gather all elements of the checked categories from the active view." />
+        </Grid>
+
+        <!-- Working-set count -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+            <TextBlock Text="Number of Elements Selected" />
+            <TextBlock x:Name="SelectedCount"
+                       Text="0"
+                       FontWeight="Bold"
+                       Margin="12,0,0,0" />
+        </StackPanel>
+
+        <!-- Type / Instance parameter columns -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*"    />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Type"     Margin="0,0,0,4" />
+            <TextBlock Grid.Row="0" Grid.Column="2" Text="Instance" Margin="0,0,0,4" />
+
+            <ListBox Grid.Row="1" Grid.Column="0"
+                     x:Name="TypeList"
+                     SelectionMode="Single"
+                     SelectionChanged="TypeList_SelectionChanged"
+                     ToolTip="Type parameters found on the selected elements. Ctrl+Click to deselect." />
+            <ListBox Grid.Row="1" Grid.Column="2"
+                     x:Name="InstanceList"
+                     SelectionMode="Single"
+                     SelectionChanged="InstanceList_SelectionChanged"
+                     ToolTip="Instance parameters found on the selected elements. Ctrl+Click to deselect." />
+
+            <ComboBox Grid.Row="2" Grid.Column="0"
+                      x:Name="TypeValueCombo"
+                      Height="26"
+                      Margin="0,8,0,0"
+                      VerticalContentAlignment="Center"
+                      IsEnabled="False"
+                      SelectionChanged="ValueCombo_SelectionChanged" />
+            <ComboBox Grid.Row="2" Grid.Column="2"
+                      x:Name="InstanceValueCombo"
+                      Height="26"
+                      Margin="0,8,0,0"
+                      VerticalContentAlignment="Center"
+                      IsEnabled="False"
+                      SelectionChanged="ValueCombo_SelectionChanged" />
+        </Grid>
+
+        <!-- Run filter -->
+        <Button Grid.Row="3"
+                x:Name="FilterButton"
+                Content="Filter"
+                HorizontalAlignment="Left"
+                Margin="0,14,0,0"
+                IsEnabled="False"
+                Click="Filter_Click" />
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
+            <TextBlock Text="Number of Elements Filtered" />
+            <TextBlock x:Name="FilteredCount"
+                       Text="—"
+                       FontWeight="Bold"
+                       Margin="12,0,0,0" />
+        </StackPanel>
+
+        <!-- Actions -->
+        <StackPanel Grid.Row="5"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,14,0,0">
+            <Button x:Name="ApplyButton"
+                    Content="Apply"
+                    IsDefault="True"
+                    IsEnabled="False"
+                    Click="Apply_Click"
+                    Margin="0,0,6,0"
+                    ToolTip="Select the filtered elements in Revit and close." />
+            <Button Content="Close" IsCancel="True" Click="Close_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

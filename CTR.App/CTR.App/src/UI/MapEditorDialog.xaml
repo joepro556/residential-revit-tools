@@ -1,0 +1,462 @@
+<Window x:Class="CTR.App.UI.MapEditorDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CT | Revit CAD2Revit Map Editor"
+        Width="1100" Height="640"
+        MinWidth="900" MinHeight="500"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="Padding"  Value="10,4" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top bar -->
+        <Grid Grid.Row="0" Margin="0,0,0,8">
+            <Grid.Resources>
+                <!-- Small square icon button (Segoe MDL2 glyphs) for the
+                     profile actions. Overrides the window's wide Button style. -->
+                <Style x:Key="ProfileIconButton" TargetType="Button">
+                    <Setter Property="Width"      Value="30"/>
+                    <Setter Property="Height"     Value="26"/>
+                    <Setter Property="MinWidth"   Value="30"/>
+                    <Setter Property="Padding"    Value="0"/>
+                    <Setter Property="Margin"     Value="4,0,0,0"/>
+                    <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+                    <Setter Property="FontSize"   Value="13"/>
+                </Style>
+            </Grid.Resources>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>   <!-- Map File: -->
+                <ColumnDefinition Width="Auto"/>   <!-- MapCombo -->
+                <ColumnDefinition Width="Auto"/>   <!-- Browse -->
+                <ColumnDefinition Width="Auto"/>   <!-- Load DWG -->
+                <ColumnDefinition Width="Auto"/>   <!-- PSD Names -->
+                <ColumnDefinition Width="*"/>      <!-- spacer -->
+                <ColumnDefinition Width="Auto"/>   <!-- Profile: -->
+                <ColumnDefinition Width="Auto"/>   <!-- ProfileCombo -->
+                <ColumnDefinition Width="Auto"/>   <!-- duplicate -->
+                <ColumnDefinition Width="Auto"/>   <!-- new -->
+                <ColumnDefinition Width="Auto"/>   <!-- delete -->
+                <ColumnDefinition Width="Auto"/>   <!-- export -->
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0"
+                       Text="Map File:"
+                       FontWeight="Bold"
+                       VerticalAlignment="Center"
+                       Margin="0,0,8,0"/>
+            <ComboBox  Grid.Column="1"
+                       x:Name="MapCombo"
+                       Width="300"
+                       Height="26"
+                       VerticalContentAlignment="Center"/>
+            <Button    Grid.Column="2"
+                       x:Name="BrowseMapButton"
+                       Content="Browse..."
+                       Height="26"
+                       Margin="6,0,0,0"
+                       Click="BrowseMap_Click"/>
+            <Button    Grid.Column="3"
+                       x:Name="LoadDwgButton"
+                       Content="Load from DWG..."
+                       Height="26"
+                       Margin="6,0,0,0"
+                       Click="LoadDwg_Click"
+                       ToolTip="Run the ACA exporter on a DWG and merge its styles into this map."/>
+            <Button    Grid.Column="4"
+                       x:Name="PsdNamesButton"
+                       Content="PSD Names..."
+                       Height="26"
+                       Margin="6,0,0,0"
+                       Click="PsdNames_Click"
+                       ToolTip="Edit the ACA property-set names that CAD2Revit reads door/window Style and Size from. Change these if your DWGs use a different PSD (e.g. Oakwood)."/>
+
+            <!-- Profile selector + actions (replaces Reload + path text) -->
+            <TextBlock Grid.Column="6"
+                       Text="Profile:"
+                       FontWeight="Bold"
+                       VerticalAlignment="Center"
+                       Margin="12,0,8,0"/>
+            <ComboBox  Grid.Column="7"
+                       x:Name="ProfileCombo"
+                       Width="180"
+                       Height="26"
+                       VerticalContentAlignment="Center"
+                       SelectionChanged="ProfileCombo_SelectionChanged"
+                       ToolTip="The active CAD2Revit map profile. Shared with Settings → Map Profile."/>
+            <Button    Grid.Column="8"
+                       x:Name="DupProfileButton"
+                       Style="{StaticResource ProfileIconButton}"
+                       Content="&#xE8C8;"
+                       Click="DupProfile_Click"
+                       ToolTip="Duplicate the current profile (copies all its maps + PSD config into a new named profile)."/>
+            <Button    Grid.Column="9"
+                       x:Name="NewProfileButton"
+                       Style="{StaticResource ProfileIconButton}"
+                       Content="&#xE710;"
+                       Click="NewProfile_Click"
+                       ToolTip="Create a new blank profile."/>
+            <Button    Grid.Column="10"
+                       x:Name="DelProfileButton"
+                       Style="{StaticResource ProfileIconButton}"
+                       Content="&#xE711;"
+                       Click="DelProfile_Click"
+                       ToolTip="Delete the current profile (the Default profile can't be deleted)."/>
+            <Button    Grid.Column="11"
+                       x:Name="ExportProfileButton"
+                       Style="{StaticResource ProfileIconButton}"
+                       Content="&#xE72A;"
+                       Click="ExportProfile_Click"
+                       ToolTip="Export the current profile to a single shareable file (import it on another machine via Settings → Map Profile)."/>
+        </Grid>
+
+        <!-- Main split: DataGrid | (draggable splitter) | Library + Wall Types -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <!-- MinWidth on each panel so the user can't accidentally
+                     drag either side to zero. Right column starts at 360
+                     and is resized by dragging the GridSplitter. -->
+                <ColumnDefinition Width="*" MinWidth="380"/>
+                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="360" MinWidth="220"/>
+            </Grid.ColumnDefinitions>
+
+            <GridSplitter Grid.Column="1"
+                          Width="6"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          ResizeBehavior="PreviousAndNext"
+                          ShowsPreview="True"
+                          ToolTip="Drag to resize the library panel.">
+                <!-- Transparent by default; brightens to a subtle gray on
+                     hover (and a touch darker while actively dragging).
+                     Background must still be a brush (not null) so the
+                     splitter remains hit-testable when transparent. -->
+                <GridSplitter.Style>
+                    <Style TargetType="GridSplitter">
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#D8D8D8"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter Property="Background" Value="#0097BC"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </GridSplitter.Style>
+            </GridSplitter>
+
+            <!-- Left: Mapping grid -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0"
+                           Text="Mapping Entries"
+                           FontWeight="Bold"
+                           Margin="0,0,0,4"/>
+
+                <DataGrid Grid.Row="1"
+                          x:Name="Grid"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          SelectionMode="Extended"
+                          SelectionUnit="FullRow"
+                          SelectionChanged="Grid_SelectionChanged"
+                          RowHeight="24"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto"
+                          ScrollViewer.CanContentScroll="True"
+                          VirtualizingPanel.ScrollUnit="Pixel"
+                          VirtualizingPanel.IsVirtualizingWhenGrouping="True">
+                    <DataGrid.GroupStyle>
+                        <!-- Group header (used only by the fixtures map, which
+                             groups by the Style's first 3 characters). -->
+                        <GroupStyle>
+                            <GroupStyle.ContainerStyle>
+                                <Style TargetType="{x:Type GroupItem}">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="{x:Type GroupItem}">
+                                                <Expander IsExpanded="False" Margin="0,2,0,0">
+                                                    <Expander.Header>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Name}" FontWeight="Bold"/>
+                                                            <TextBlock Text="{Binding ItemCount, StringFormat=' ({0})'}"
+                                                                       Foreground="#888"/>
+                                                        </StackPanel>
+                                                    </Expander.Header>
+                                                    <ItemsPresenter/>
+                                                </Expander>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </GroupStyle.ContainerStyle>
+                        </GroupStyle>
+                    </DataGrid.GroupStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn x:Name="ColStyle"
+                                            Header="ACA Style"
+                                            Binding="{Binding Style, UpdateSourceTrigger=PropertyChanged}"
+                                            Width="220"/>
+                        <DataGridTextColumn x:Name="ColWidthHeight"
+                                            Header="Width / Height"
+                                            Binding="{Binding WidthHeight, UpdateSourceTrigger=PropertyChanged}"
+                                            Width="110"/>
+                        <DataGridTextColumn x:Name="ColFamily"
+                                            Header="Revit Family"
+                                            Binding="{Binding Family, UpdateSourceTrigger=PropertyChanged}"
+                                            Width="190"/>
+                        <!-- Every column uses a FIXED initial width (no
+                             Width="*"). A star column would absorb leftover
+                             space and block resizing of any column to its
+                             right once it hit MinWidth — fixed widths let
+                             the user drag any boundary freely, with the
+                             horizontal scrollbar handling the overflow. -->
+                        <DataGridTemplateColumn x:Name="ColType"
+                                                Header="Revit Type"
+                                                Width="300"
+                                                MinWidth="120">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Type}"
+                                               VerticalAlignment="Center"
+                                               Margin="4,0"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                            <DataGridTemplateColumn.CellEditingTemplate>
+                                <DataTemplate>
+                                    <ComboBox IsEditable="True"
+                                              Text="{Binding Type, UpdateSourceTrigger=PropertyChanged}"
+                                              ItemsSource="{Binding TypeOptions}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellEditingTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn x:Name="ColOffset"
+                                            Header="Offset (in)"
+                                            Binding="{Binding OffsetInches, UpdateSourceTrigger=PropertyChanged}"
+                                            Width="90"
+                                            MinWidth="60">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="Margin"           Value="4,0"/>
+                                    <Setter Property="ToolTip"
+                                            Value="Leave blank to use the default (half the opening's width). Enter inches to override — negative shifts the other way."/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridCheckBoxColumn x:Name="ColFlip"
+                                                Header="Flip"
+                                                Binding="{Binding Flip, UpdateSourceTrigger=PropertyChanged}"
+                                                Width="60"
+                                                MinWidth="40">
+                            <DataGridCheckBoxColumn.ElementStyle>
+                                <Style TargetType="CheckBox">
+                                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                                    <Setter Property="ToolTip"
+                                            Value="When checked, flipFacing() is called after the door/window is placed so it swings to the other side of the wall."/>
+                                </Style>
+                            </DataGridCheckBoxColumn.ElementStyle>
+                        </DataGridCheckBoxColumn>
+                        <DataGridCheckBoxColumn x:Name="ColIgnoreZ"
+                                                Header="Ignore Z"
+                                                Binding="{Binding IgnoreZ, UpdateSourceTrigger=PropertyChanged}"
+                                                Width="80"
+                                                MinWidth="60">
+                            <DataGridCheckBoxColumn.ElementStyle>
+                                <Style TargetType="CheckBox">
+                                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                                    <Setter Property="ToolTip"
+                                            Value="When checked, the importer ignores this MV block's Z/elevation and places the fixture at the assigned level's elevation instead."/>
+                                </Style>
+                            </DataGridCheckBoxColumn.ElementStyle>
+                        </DataGridCheckBoxColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <StackPanel Grid.Row="2"
+                            Orientation="Horizontal"
+                            Margin="0,6,0,0">
+                    <Button x:Name="AddRowButton"
+                            Content="+ Add Row(s)"
+                            Width="110"
+                            Height="26"
+                            Click="AddRow_Click"
+                            ToolTip="Add one blank row — or, when multiple rows are selected, one blank row per selected row."/>
+                    <Button x:Name="DelRowButton"
+                            Content="- Delete Selected"
+                            Width="140"
+                            Height="26"
+                            Margin="6,0,0,0"
+                            Click="DelRow_Click"
+                            ToolTip="Delete all selected rows (Ctrl/Shift-click to multi-select)."/>
+                    <Button x:Name="ApplyFamButton"
+                            Content="Apply Library Pick to Rows"
+                            Width="200"
+                            Height="26"
+                            Margin="18,0,0,0"
+                            Click="ApplyLibraryPick_Click"
+                            ToolTip="Set the Family of every selected row to the selected .rfa in the library panel."/>
+                    <Button x:Name="PickCatalogButton"
+                            Content="Pick Type from Catalog..."
+                            Width="180"
+                            Height="26"
+                            Margin="6,0,0,0"
+                            Click="PickCatalog_Click"
+                            ToolTip="Pick the selected row's Revit Type from the family's external type catalog (.txt). Use this for catalog-based families whose types don't live in the .rfa."/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Right: Library + Wall Types -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="2*"/>
+                    <RowDefinition Height="8"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Top: Library browser -->
+                <Grid Grid.Row="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0"
+                               x:Name="LibraryHeader"
+                               Text="Family Library"
+                               FontWeight="Bold"
+                               Margin="0,0,0,4"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBox  Grid.Row="1"
+                              x:Name="FilterBox"
+                              Height="24"
+                              VerticalContentAlignment="Center"
+                              TextChanged="Filter_TextChanged"
+                              ToolTip="Filter library by file or folder name"/>
+                    <TreeView Grid.Row="2"
+                              x:Name="LibTree"
+                              Margin="0,4,0,0"
+                              MouseDoubleClick="LibTree_DoubleClick"/>
+                    <StackPanel Grid.Row="3"
+                                Orientation="Horizontal"
+                                Margin="0,6,0,0">
+                        <Button x:Name="RefreshLibButton"
+                                Content="Refresh Library"
+                                Width="120"
+                                Height="26"
+                                Click="RefreshLib_Click"/>
+                        <TextBlock x:Name="LibHint"
+                                   VerticalAlignment="Center"
+                                   Margin="10,0,0,0"
+                                   Foreground="#666"
+                                   TextWrapping="Wrap"
+                                   Text="Select an .rfa, then click Apply or double-click."/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Bottom: Wall types -->
+                <Grid Grid.Row="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0"
+                               Text="WallTypes.rvt"
+                               FontWeight="Bold"
+                               Margin="0,0,0,4"/>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal">
+                        <Button x:Name="LoadWallLibButton"
+                                Content="Load Library"
+                                Width="120"
+                                Height="24"
+                                Click="LoadWallLib_Click"
+                                ToolTip="Open WallTypes.rvt (in &lt;library&gt;\_RevitStandards\) and list its wall types."/>
+                        <TextBlock x:Name="WallLibStatus"
+                                   VerticalAlignment="Center"
+                                   Margin="10,0,0,0"
+                                   Foreground="#666"
+                                   Text="(not loaded)"/>
+                    </StackPanel>
+                    <ListBox Grid.Row="2"
+                             x:Name="WallTypesList"
+                             Margin="0,4,0,0"
+                             MouseDoubleClick="WallTypesList_DoubleClick"/>
+                    <StackPanel Grid.Row="3"
+                                Orientation="Horizontal"
+                                Margin="0,6,0,0">
+                        <Button x:Name="ApplyWallTypeButton"
+                                Content="Apply to Row"
+                                Width="120"
+                                Height="26"
+                                Click="ApplyWallType_Click"
+                                ToolTip="Write the selected wall type name into the current grid row (Walls map only)."/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- Bottom bar -->
+        <Grid Grid.Row="2" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0"
+                       x:Name="StatusLabel"
+                       VerticalAlignment="Center"
+                       Foreground="#666"/>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button x:Name="SaveButton"
+                        Content="Save"
+                        Width="90"
+                        Height="28"
+                        IsDefault="True"
+                        Click="Save_Click"/>
+                <Button x:Name="SaveAsButton"
+                        Content="Save As..."
+                        Width="100"
+                        Height="28"
+                        Margin="6,0,0,0"
+                        Click="SaveAs_Click"/>
+                <Button x:Name="CloseButton"
+                        Content="Close"
+                        Width="80"
+                        Height="28"
+                        Margin="6,0,0,0"
+                        IsCancel="True"
+                        Click="CloseDialog_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

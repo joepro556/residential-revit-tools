@@ -1,0 +1,45 @@
+<Window x:Class="CTR.App.UI.OptionSolverPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CT | Revit — Preview Active"
+        Width="380" Height="200"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="ToolWindow"
+        ResizeMode="NoResize"
+        Topmost="True"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="Preview Solve is active."
+                   FontSize="14" FontWeight="Bold"
+                   Margin="0,0,0,6"/>
+
+        <TextBlock Grid.Row="1"
+                   FontSize="11"
+                   Foreground="#646464"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,12">
+            Navigate the model to inspect the preview. When you're done,
+            click Restore — the solver dialog will reopen with your
+            selections preserved. The preview is always rolled back;
+            run Solve to commit changes.
+        </TextBlock>
+
+        <Border Grid.Row="2"/>
+
+        <Button Grid.Row="3"
+                Content="Restore"
+                Width="160" Height="32"
+                HorizontalAlignment="Center"
+                IsDefault="True"
+                Click="RestoreClick"/>
+    </Grid>
+</Window>

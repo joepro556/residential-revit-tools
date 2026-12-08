@@ -1,0 +1,133 @@
+<Window x:Class="CTR.App.UI.KeynoteEditorDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Keynote Editor"
+        Width="960" Height="620"
+        MinWidth="760" MinHeight="460"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="BorderColor"    Color="#D0D0D0"/>
+        <SolidColorBrush x:Key="MutedTextBrush" Color="#666666"/>
+
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding"  Value="10,4" />
+            <Setter Property="Margin"   Value="6,0,0,0" />
+        </Style>
+        <Style x:Key="ColumnHeader" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin"     Value="0,0,0,4" />
+        </Style>
+        <Style TargetType="TreeViewItem">
+            <Style.Resources>
+                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#CCEAF1"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#000000"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#E3F2F7"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#000000"/>
+            </Style.Resources>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" x:Name="PathText" Margin="0,0,0,10"
+                   FontSize="11" Foreground="{StaticResource MutedTextBrush}"
+                   TextTrimming="CharacterEllipsis" />
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="270" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Categories -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Style="{StaticResource ColumnHeader}" Text="Categories" />
+                <TreeView Grid.Row="1" x:Name="CategoryTree"
+                          BorderBrush="{StaticResource BorderColor}"
+                          SelectedItemChanged="CategoryTree_SelectedItemChanged" />
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button Content="+ Category" Margin="0" Click="AddCategory_Click"
+                            ToolTip="Add a section or category beneath the selected one" />
+                    <Button x:Name="RenameCategoryButton" Content="Edit" IsEnabled="False" Click="RenameCategory_Click"
+                            ToolTip="Change the key, title or parent" />
+                    <Button x:Name="DeleteCategoryButton" Content="Delete" IsEnabled="False" Click="DeleteCategory_Click"
+                            ToolTip="Remove the category; its sub-categories and keynotes move up to its parent" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Keynotes -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Style="{StaticResource ColumnHeader}" x:Name="KeynotesHeader" Text="Keynotes" />
+                <TextBox Grid.Row="1" x:Name="SearchBox" Height="24" Margin="0,0,0,6"
+                         VerticalContentAlignment="Center"
+                         ToolTip="Filter by key or description"
+                         TextChanged="SearchBox_TextChanged" />
+                <DataGrid Grid.Row="2" x:Name="KeynoteGrid"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          CanUserReorderColumns="False"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="#E6E6E6"
+                          BorderBrush="{StaticResource BorderColor}"
+                          RowHeight="24"
+                          SelectionMode="Extended"
+                          SelectionUnit="FullRow"
+                          RowEditEnding="KeynoteGrid_RowEditEnding">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Key"         Binding="{Binding Key, UpdateSourceTrigger=PropertyChanged}"   Width="100" />
+                        <DataGridComboBoxColumn Header="Category" x:Name="CategoryColumn"
+                                                SelectedValueBinding="{Binding Parent, UpdateSourceTrigger=PropertyChanged}"
+                                                Width="110" />
+                        <DataGridTextColumn Header="Description" Binding="{Binding Text, UpdateSourceTrigger=PropertyChanged}"  Width="*" />
+                        <DataGridTextColumn Header="Notes"       Binding="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Width="160" />
+                        <DataGridCheckBoxColumn Header="Retired" Binding="{Binding Retired, UpdateSourceTrigger=PropertyChanged}" Width="64" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button Content="+ Keynote" Margin="0" Click="AddKeynote_Click"
+                            ToolTip="Add a keynote in the selected category (next free number)" />
+                    <Button Content="Delete" Click="DeleteKeynote_Click"
+                            ToolTip="Delete the selected keynote(s). Prefer Retired for keys already used on drawings." />
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <!-- Footer -->
+        <DockPanel Grid.Row="2" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <Button Content="Import Keynotes…" Margin="0" Click="Import_Click"
+                        ToolTip="Merge a keynote table into this database: Revit .txt (tab-delimited) or .csv from Excel — columns Key, Title/Description, Parent; # lines ignored" />
+                <Button Content="Export Revit Keynotes…" Click="Export_Click"
+                        ToolTip="Write a Revit-compatible keynote table (.txt) from this database" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Save &amp; Close" IsDefault="True" MinWidth="90" Click="Save_Click" />
+                <Button Content="Cancel" IsCancel="True" Click="Cancel_Click" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

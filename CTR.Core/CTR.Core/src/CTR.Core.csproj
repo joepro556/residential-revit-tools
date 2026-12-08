@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+
+    <!-- Versioning is centralized in ..\..\..\Directory.Build.props
+         (the CtrVersion property). Do not set Version here. -->
+
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>CTR.Core</AssemblyName>
+    <RootNamespace>CTR.Core</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Revit API install path — update if your installation differs -->
+    <RevitApiPath>C:\Program Files\Autodesk\Revit 2025</RevitApiPath>
+
+    <!-- Prevent copying Revit assemblies to output (they load from Revit's own folder) -->
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+
+    <!-- Suppress the Microsoft.VisualBasic version warning (Revit's own dependencies) -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+  </PropertyGroup>
+
+  <!-- Revit API (do not copy to output — Revit loads its own copy) -->
+  <ItemGroup>
+    <Reference Include="RevitAPI">
+      <HintPath>$(RevitApiPath)\RevitAPI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="RevitAPIUI">
+      <HintPath>$(RevitApiPath)\RevitAPIUI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,849 @@
+/*
+ * CTR Logic Graph - Shared Stylesheet
+ * Loaded by all four tabs (Graph Visualizer, Logic Tree, Database Manager, Action Builder)
+ * Provides theme variables, layout chrome, buttons, modals, toasts, and scrollbar styling.
+ *
+ * Variable naming: canonical tokens (--bg-app/--bg-panel/--border) plus legacy aliases
+ * (--bg-primary/--bg-secondary/--border-primary) so the Graph Visualizer keeps working
+ * without rewriting its 2k lines of rules.
+ */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   THEME VARIABLES
+   ========================================================================== */
+
+:root {
+    /* CTR brand */
+    --ctr-blue: #0097BC;
+    --ctr-blue-dark: #007a99;
+    --ctr-blue-light: #33aac9;
+    --ctr-green: #A0CE67;
+    --ctr-green-dark: #89b554;
+    --ctr-green-light: #b3d887;
+    --ctr-orange: #D97706;
+    --ctr-orange-dark: #b56305;
+    --ctr-orange-light: #f59e0b;
+    --logic-orange: #f97316;
+    --logic-orange-light: #fb923c;
+    --group-purple: #8b5cf6;
+    --group-purple-dark: #7c3aed;
+    --group-purple-light: #a78bfa;
+
+    /* Semantic */
+    --danger: #ef4444;
+    --danger-bg: rgba(239, 68, 68, 0.1);
+    --warning: #f59e0b;
+    --success: #22c55e;
+    --success-bg: rgba(34, 197, 94, 0.1);
+    --info-bg: rgba(0, 151, 188, 0.1);
+
+    /* Light theme — canonical names */
+    --bg-app: #f8f9fb;
+    --bg-panel: #ffffff;
+    --bg-panel-header: #f1f3f5;
+    --bg-input: #ffffff;
+    --bg-hover: #edf0f3;
+    --bg-selected: rgba(0, 151, 188, 0.08);
+    --bg-row-alt: #fafbfc;
+    --bg-node: #ffffff;
+    --bg-node-dependent: #fafbfc;
+
+    --text-primary: #1a1a2e;
+    --text-secondary: #4a4a5a;
+    --text-tertiary: #6b7280;
+    --text-muted: #9ca3af;
+
+    --border: #e5e7eb;
+    --border-secondary: #d1d5db;
+    --border-light: rgba(0, 0, 0, 0.06);
+    --border-focus: var(--ctr-blue);
+
+    --grid-color: rgba(0, 0, 0, 0.025);
+
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.04);
+    --shadow-md: 0 2px 4px rgba(0,0,0,0.10), 0 4px 10px rgba(0,0,0,0.07);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.12), 0 2px 4px rgba(0,0,0,0.06);
+    --shadow-xl: 0 8px 24px rgba(0,0,0,0.14), 0 4px 8px rgba(0,0,0,0.08);
+
+    --radius-sm: 3px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+
+    --transition-fast: 0.15s ease;
+    --transition-normal: 0.2s ease;
+
+    --connection-default: #1a1a2e;
+    --selection-color: var(--ctr-blue);
+    --accent-primary: var(--ctr-blue);
+    --accent-secondary: var(--ctr-green);
+
+    /* Legacy aliases (Graph Visualizer uses these names) */
+    --bg-primary: var(--bg-app);
+    --bg-secondary: var(--bg-panel);
+    --bg-tertiary: var(--bg-panel-header);
+    --border-primary: var(--border);
+}
+
+[data-theme="dark"] {
+    --bg-app: #111113;
+    --bg-panel: #1a1a1e;
+    --bg-panel-header: #232328;
+    --bg-input: #232328;
+    --bg-hover: #2a2a30;
+    --bg-selected: rgba(160, 206, 103, 0.1);
+    --bg-row-alt: #1e1e22;
+    --bg-node: #1e1e22;
+    --bg-node-dependent: #222228;
+
+    --text-primary: #f0f0f2;
+    --text-secondary: #a0a0b0;
+    --text-tertiary: #78788a;
+    --text-muted: #555566;
+
+    --border: #2a2a30;
+    --border-secondary: #3a3a44;
+    --border-light: rgba(255, 255, 255, 0.06);
+    --border-focus: var(--ctr-green);
+
+    --grid-color: rgba(255, 255, 255, 0.018);
+
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.3), 0 1px 4px rgba(0,0,0,0.2);
+    --shadow-md: 0 2px 6px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.2);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.3);
+    --shadow-xl: 0 8px 32px rgba(0,0,0,0.5);
+
+    --danger-bg: rgba(239, 68, 68, 0.15);
+    --success-bg: rgba(34, 197, 94, 0.15);
+    --info-bg: rgba(0, 151, 188, 0.15);
+
+    --connection-default: #a0a0b0;
+    --selection-color: var(--ctr-green);
+    --accent-primary: var(--ctr-green);
+    --accent-secondary: var(--ctr-blue-light);
+}
+
+body {
+    font-family: 'Inter', 'SF Pro Display', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    background: var(--bg-app);
+    color: var(--text-primary);
+    overflow: hidden;
+    height: 100vh;
+}
+
+/* ==========================================================================
+   LOADING SCREEN
+   ========================================================================== */
+
+#loading-screen,
+.loading-screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-app);
+    color: var(--text-primary);
+    z-index: 9999;
+    transition: opacity 0.3s ease;
+}
+
+#loading-screen.hidden,
+.loading-screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+    display: none;
+}
+
+.loading-spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--border);
+    border-top-color: var(--ctr-blue);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+.loading-text {
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   APP LAYOUT
+   ========================================================================== */
+
+.app-container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+}
+
+/* ==========================================================================
+   TAB CONTENT SECTIONS (SPA shell)
+   ========================================================================== */
+
+.tab-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.tab-content[hidden] {
+    display: none !important;
+}
+
+/* Phase 1 placeholder copy in empty tab sections. Removed when real content
+   lands in Phase 2. */
+.tab-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 40px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.tab-placeholder h2 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+/* ==========================================================================
+   TAB BAR
+   ========================================================================== */
+
+.tab-bar {
+    display: flex;
+    align-items: center;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 12px;
+    flex-shrink: 0;
+}
+
+.tab-button {
+    padding: 12px 20px;
+    border: 1px solid var(--border);
+    border-bottom: 2px solid transparent;
+    border-radius: 4px 4px 0 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition-normal);
+    margin: 4px 2px -1px 2px;
+}
+
+.tab-button:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.tab-button.active {
+    background: var(--bg-app);
+    color: var(--text-primary);
+    font-weight: 600;
+    border-top-color: var(--ctr-blue);
+    border-left-color: var(--ctr-blue);
+    border-right-color: var(--ctr-blue);
+    border-bottom-color: var(--bg-app);
+}
+
+[data-theme="dark"] .tab-button.active {
+    border-top-color: var(--ctr-green);
+    border-left-color: var(--ctr-green);
+    border-right-color: var(--ctr-green);
+}
+
+.tab-spacer {
+    flex: 1;
+}
+
+/* Per-tab unsaved-changes badge (small dot in tab button corner) */
+.tab-button {
+    position: relative;
+}
+
+.dirty-badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warning);
+    box-shadow: 0 0 4px rgba(245, 158, 11, 0.5);
+}
+
+.dirty-badge[hidden] {
+    display: none;
+}
+
+/* Help icon button (right-aligned in tab bar, global) — classic Windows-Help
+   blue for both outline and the "?" glyph so it reads as the standard
+   help affordance at a glance. */
+.help-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin: 0 4px;
+    border: 1px solid #0078D4;
+    border-radius: 50%;
+    background: var(--bg-app);
+    color: #0078D4;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.help-icon-btn:hover {
+    background: rgba(0, 120, 212, 0.1);
+    border-color: #005A9E;
+    color: #005A9E;
+}
+
+[data-theme="dark"] .help-icon-btn {
+    border-color: #4CC2FF;
+    color: #4CC2FF;
+}
+
+[data-theme="dark"] .help-icon-btn:hover {
+    background: rgba(76, 194, 255, 0.12);
+    border-color: #99DAFF;
+    color: #99DAFF;
+}
+
+/* Save-bar status cluster: "No unsaved changes  |  ● Disconnected" */
+.save-bar-status-cluster {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.save-bar-sep {
+    color: var(--border);
+    user-select: none;
+}
+
+/* Inline connection chip — no box, just dot + label, clickable for popover */
+.connection-chip-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    transition: color var(--transition-fast);
+}
+
+.connection-chip-inline:hover .connection-label {
+    color: var(--text-primary);
+}
+
+.connection-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.connection-dot.disconnected {
+    background: var(--text-muted);
+}
+
+.connection-dot.connected {
+    background: var(--success);
+    box-shadow: 0 0 6px rgba(34, 197, 94, 0.5);
+}
+
+.connection-dot.connecting {
+    background: var(--warning);
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+.connection-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Connection-info popover — anchored above the save bar (bottom-right corner) */
+.connection-info-popover {
+    position: fixed;
+    right: 12px;
+    bottom: 56px;
+    z-index: 150;
+    width: 280px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    padding: 12px 14px;
+    font-size: 12px;
+}
+
+.connection-info-popover[hidden] {
+    display: none;
+}
+
+.connection-info-popover h4 {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.connection-info-popover .info-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 0;
+    color: var(--text-primary);
+}
+
+.connection-info-popover .info-label {
+    color: var(--text-muted);
+}
+
+/* Theme Toggle */
+.theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    font-size: 16px;
+}
+
+.theme-icon {
+    font-size: 14px;
+}
+
+.theme-toggle-switch {
+    position: relative;
+    width: 40px;
+    height: 20px;
+    background: var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.theme-toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.3s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+[data-theme="dark"] .theme-toggle-switch {
+    background: var(--ctr-green);
+}
+
+[data-theme="dark"] .theme-toggle-switch::after {
+    transform: translateX(20px);
+}
+
+/* ==========================================================================
+   PANELS
+   ========================================================================== */
+
+.panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    min-height: 38px;
+    background: var(--bg-panel-header);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+}
+
+.panel-header h3 {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+}
+
+.panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ==========================================================================
+   BUTTONS
+   ==========================================================================
+   Two-layer system:
+     1. SHAPE   — every button class shares the same size, padding, radius,
+                  font. Defined once in the grouped selector below.
+     2. COLOR   — variants only set background/border/text. Color classes
+                  can be combined with the shape (e.g. btn-blue) OR aliased
+                  via legacy names (btn-primary etc.) so existing HTML works.
+
+   Future code should prefer:   class="btn btn-blue"
+   Legacy aliases still valid:  class="btn-sm btn-primary"  →  same blue button.
+   ========================================================================== */
+
+/* Shared shape — applied to all button classes (new and legacy aliases) */
+.btn,
+.btn-sm,
+.btn-primary,
+.btn-secondary,
+.btn-danger,
+.btn-ghost,
+.btn-blue,
+.btn-green,
+.btn-white,
+.btn-red {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--bg-panel);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    white-space: nowrap;
+}
+
+.btn svg, .btn-sm svg, .btn-primary svg, .btn-secondary svg,
+.btn-danger svg, .btn-ghost svg, .btn-blue svg, .btn-green svg,
+.btn-white svg, .btn-red svg {
+    flex-shrink: 0;
+}
+
+/* Default neutral hover (overridden by color variants below) */
+.btn:hover:not(:disabled),
+.btn-sm:hover:not(:disabled),
+.btn-secondary:hover:not(:disabled),
+.btn-white:hover:not(:disabled) {
+    background: var(--bg-hover);
+}
+
+/* Disabled state */
+.btn:disabled, .btn-sm:disabled, .btn-primary:disabled, .btn-secondary:disabled,
+.btn-danger:disabled, .btn-ghost:disabled, .btn-blue:disabled, .btn-green:disabled,
+.btn-white:disabled, .btn-red:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Default border for neutral buttons */
+.btn,
+.btn-sm,
+.btn-secondary,
+.btn-white {
+    border-color: var(--border);
+}
+
+/* --- COLOR VARIANT: blue (primary) --- */
+.btn-blue,
+.btn-primary,
+.btn-sm.btn-primary {
+    background: var(--ctr-blue);
+    border-color: var(--ctr-blue);
+    color: white;
+}
+.btn-blue:hover:not(:disabled),
+.btn-primary:hover:not(:disabled),
+.btn-sm.btn-primary:hover:not(:disabled) {
+    background: var(--ctr-blue-dark);
+}
+
+/* --- COLOR VARIANT: green (accent / sub) --- */
+.btn-green,
+.btn-sm.btn-accent,
+.btn-sm.btn-sub {
+    background: var(--ctr-green);
+    border-color: var(--ctr-green);
+    color: white;
+}
+.btn-green:hover:not(:disabled),
+.btn-sm.btn-accent:hover:not(:disabled),
+.btn-sm.btn-sub:hover:not(:disabled) {
+    background: var(--ctr-green-dark);
+}
+
+/* --- COLOR VARIANT: white / neutral (secondary) --- */
+.btn-white,
+.btn-secondary {
+    background: var(--bg-panel);
+    border-color: var(--border);
+    color: var(--text-primary);
+}
+
+/* --- COLOR VARIANT: red (danger) --- */
+.btn-red,
+.btn-danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: white;
+}
+.btn-red:hover:not(:disabled),
+.btn-danger:hover:not(:disabled) {
+    background: #dc2626;
+}
+
+/* --- COLOR VARIANT: ghost (transparent) --- */
+.btn-ghost,
+.btn-sm.btn-ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-secondary);
+}
+.btn-ghost:hover:not(:disabled),
+.btn-sm.btn-ghost:hover:not(:disabled) {
+    background: var(--bg-hover);
+}
+
+.icon-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.icon-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.icon-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.icon-btn.danger:hover {
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+/* ==========================================================================
+   MODAL OVERLAY (base only; modal box layout stays per-tab)
+   ========================================================================== */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    animation: fadeIn 0.15s;
+}
+
+.modal-overlay.hidden {
+    display: none;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* ==========================================================================
+   TOAST NOTIFICATIONS
+   ========================================================================== */
+
+.toast-container {
+    position: fixed;
+    top: 56px;
+    right: 12px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.toast {
+    padding: 8px 14px;
+    border-radius: var(--radius-md);
+    font-size: 12px;
+    box-shadow: var(--shadow-md);
+    animation: slideIn 0.2s ease;
+    max-width: 320px;
+}
+
+@keyframes slideIn {
+    from { transform: translateX(20px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+
+.toast.success {
+    background: var(--success-bg);
+    border: 1px solid var(--success);
+    color: #166534;
+}
+
+[data-theme="dark"] .toast.success {
+    color: #86efac;
+}
+
+.toast.error {
+    background: var(--danger-bg);
+    border: 1px solid var(--danger);
+    color: #991b1b;
+}
+
+[data-theme="dark"] .toast.error {
+    color: #fca5a5;
+}
+
+.toast.warning {
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid var(--warning);
+    color: #92400e;
+}
+
+[data-theme="dark"] .toast.warning {
+    color: #fcd34d;
+}
+
+.toast.info {
+    background: var(--info-bg);
+    border: 1px solid var(--ctr-blue);
+    color: var(--ctr-blue-dark);
+}
+
+[data-theme="dark"] .toast.info {
+    color: var(--ctr-blue-light);
+}
+
+/* ==========================================================================
+   SAVE BAR
+   ========================================================================== */
+
+.save-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-panel);
+    flex-shrink: 0;
+}
+
+.save-bar-info {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.save-bar-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+/* Save-bar buttons all share the same footprint regardless of label length.
+   Bigger click target is intentional (per user preference). Explicit radius
+   override stops .btn-primary's larger radius from leaking onto btn-sm.btn-primary. */
+.save-bar-actions .btn-sm,
+.save-bar-actions .btn-sm.btn-primary {
+    min-width: 130px;
+    height: 28px;
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.save-bar-divider {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    margin: 0 4px;
+}
+
+.save-bar-divider[hidden] {
+    display: none;
+}
+
+/* ==========================================================================
+   SCROLLBAR
+   ========================================================================== */
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}

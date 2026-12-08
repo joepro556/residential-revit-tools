@@ -1,0 +1,97 @@
+<Window x:Class="CTR.App.UI.AutoDimensionsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Auto Dimensions"
+        Height="440" Width="640"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="84" />
+            <Setter Property="Padding"  Value="12,4" />
+            <Setter Property="Margin"   Value="6,0,0,0" />
+        </Style>
+        <Style x:Key="SectionHeader" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin"     Value="0,0,0,6" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" />  <!-- left: categories + element selection -->
+            <ColumnDefinition Width="*" />     <!-- right: dimension type + help -->
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />      <!-- body -->
+            <RowDefinition Height="Auto" />   <!-- buttons -->
+        </Grid.RowDefinitions>
+
+        <!-- ============================ LEFT ============================ -->
+        <DockPanel Grid.Row="0" Grid.Column="0" Margin="0,0,20,0">
+            <TextBlock DockPanel.Dock="Top" Text="Category Selection"
+                       Style="{StaticResource SectionHeader}" />
+            <Border DockPanel.Dock="Top"
+                    BorderBrush="#999" BorderThickness="1"
+                    Height="230" Margin="0,0,0,16">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
+                    <ItemsControl x:Name="CategoryList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox Content="{Binding Display}"
+                                          IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                          IsEnabled="{Binding IsEnabled}"
+                                          Margin="0,3" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+
+            <TextBlock DockPanel.Dock="Top" Text="Element Selection"
+                       Style="{StaticResource SectionHeader}" />
+            <StackPanel Orientation="Horizontal">
+                <Button Content="&gt; Select" x:Name="SelectButton"
+                        Margin="0" Height="28" MinWidth="96"
+                        Click="Select_Click" />
+                <TextBlock Text="Qty. Selected" VerticalAlignment="Center" Margin="16,0,8,0" />
+                <TextBlock x:Name="QtyText" Text="000"
+                           VerticalAlignment="Center" FontWeight="SemiBold" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ============================ RIGHT ============================ -->
+        <StackPanel Grid.Row="0" Grid.Column="1">
+            <TextBlock Text="Dimension Type" Style="{StaticResource SectionHeader}" />
+            <ComboBox x:Name="DimTypeCombo" Height="24"
+                      VerticalContentAlignment="Center" Margin="0,0,0,20" />
+
+            <TextBlock Text="Layout" Style="{StaticResource SectionHeader}" />
+            <TextBlock TextWrapping="Wrap" Foreground="#555" LineHeight="18">
+                Dimensions are placed on the side of the building nearest each element
+                (never crossing the building). Each side is stacked, from the building
+                outward:<LineBreak/>
+                &#160;&#160;&#8226; Interior doors<LineBreak/>
+                &#160;&#160;&#8226; Interior walls (room widths)<LineBreak/>
+                &#160;&#160;&#8226; Exterior doors &amp; windows<LineBreak/>
+                &#160;&#160;&#8226; Overall (exterior core to core)
+            </TextBlock>
+        </StackPanel>
+
+        <!-- ============================ BUTTONS ============================ -->
+        <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,18,0,0">
+            <Button Content="Erase All" x:Name="EraseAllButton"
+                    HorizontalAlignment="Left" Margin="0"
+                    Foreground="#B00020" Click="EraseAll_Click" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Create" x:Name="CreateButton"
+                        IsDefault="True" Click="Create_Click" />
+                <Button Content="Cancel" IsCancel="True" Click="Cancel_Click" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

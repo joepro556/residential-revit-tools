@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ribbon Help Editor</title>
+<style>
+  :root {
+    --bg: #1e1e2e;
+    --bg2: #252536;
+    --bg3: #2d2d44;
+    --border: #3a3a55;
+    --text: #e0e0e0;
+    --text2: #999;
+    --accent: #0097BC;
+    --accent-hover: #00b8e8;
+    --green: #A0CE67;
+    --red: #e74c3c;
+    --yellow: #f0c040;
+    --panel-radius: 8px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ─── Top Bar ─── */
+  .topbar {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0.6rem 1rem;
+    background: linear-gradient(180deg, #0076bf 0%, #004672 100%);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .topbar h1 { font-size: 1rem; font-weight: 700; color: #fff; }
+  .topbar h1 span { color: #222; font-weight: 400; }
+  .topbar-actions { margin-left: auto; display: flex; gap: 0.5rem; }
+  .topbar-btn {
+    padding: 0.35rem 0.8rem; border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 4px; background: rgba(255,255,255,0.1); color: #fff;
+    font-size: 0.78rem; cursor: pointer; font-weight: 600;
+    transition: all 0.15s;
+  }
+  .topbar-btn:hover { background: rgba(255,255,255,0.2); }
+  .topbar-btn.primary { background: var(--accent); border-color: var(--accent); }
+  .topbar-btn.primary:hover { background: var(--accent-hover); }
+  .topbar-btn.danger { background: var(--red); border-color: var(--red); }
+
+  /* ─── Main Layout ─── */
+  .main {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    height: calc(100vh - 44px);
+  }
+
+  /* ─── Sidebar ─── */
+  .sidebar {
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .sidebar-header h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text2); }
+  .sidebar-search {
+    width: 100%; padding: 0.4rem 0.6rem; margin-top: 0.4rem;
+    background: var(--bg3); border: 1px solid var(--border); border-radius: 4px;
+    color: var(--text); font-size: 0.8rem; outline: none;
+  }
+  .sidebar-search:focus { border-color: var(--accent); }
+
+  .sidebar-tree {
+    flex: 1; overflow-y: auto; padding: 0.4rem 0;
+  }
+  .sidebar-tree::-webkit-scrollbar { width: 5px; }
+  .sidebar-tree::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .tree-tab {
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    color: var(--accent); padding: 0.5rem 0.8rem 0.2rem; letter-spacing: 0.04em;
+    user-select: none;
+  }
+  .tree-panel {
+    font-size: 0.72rem; font-weight: 600; color: var(--text2);
+    padding: 0.25rem 0.8rem 0.15rem 1.2rem; user-select: none;
+  }
+  .tree-btn {
+    display: flex; align-items: center; gap: 0.4rem;
+    padding: 0.3rem 0.8rem 0.3rem 1.8rem;
+    cursor: pointer; font-size: 0.8rem; color: var(--text);
+    border: none; background: transparent; width: 100%; text-align: left;
+    transition: background 0.1s;
+  }
+  .tree-btn:hover { background: var(--bg3); }
+  .tree-btn.active { background: var(--accent); color: #fff; }
+  .tree-btn .btn-type {
+    font-size: 0.6rem; padding: 0.1rem 0.3rem; border-radius: 2px;
+    background: rgba(255,255,255,0.08); color: var(--text2); margin-left: auto;
+    flex-shrink: 0;
+  }
+  .tree-btn.active .btn-type { background: rgba(255,255,255,0.2); color: #fff; }
+
+  /* ─── Editor Area ─── */
+  .editor-area {
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .editor-empty {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    color: var(--text2); font-size: 0.95rem; opacity: 0.5;
+  }
+
+  .editor-scroll {
+    flex: 1; overflow-y: auto; padding: 1.5rem 2rem;
+  }
+  .editor-scroll::-webkit-scrollbar { width: 6px; }
+  .editor-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Editor panels */
+  .ed-section {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--panel-radius); margin-bottom: 1rem;
+    overflow: hidden;
+  }
+  .ed-section-header {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.5rem 0.8rem;
+    background: var(--bg3); border-bottom: 1px solid var(--border);
+    font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.04em; color: var(--text2);
+    cursor: pointer; user-select: none;
+  }
+  .ed-section-header .arrow { transition: transform 0.2s; }
+  .ed-section-header.collapsed .arrow { transform: rotate(-90deg); }
+  .ed-section-body { padding: 0.8rem; }
+  .ed-section-body.collapsed { display: none; }
+
+  .ed-row { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
+  .ed-label {
+    font-size: 0.75rem; font-weight: 600; color: var(--text2);
+    min-width: 90px; text-align: right;
+  }
+  .ed-input {
+    flex: 1; padding: 0.35rem 0.5rem;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+    color: var(--text); font-size: 0.85rem; outline: none;
+    font-family: 'Segoe UI', sans-serif;
+  }
+  .ed-input:focus { border-color: var(--accent); }
+  select.ed-input { cursor: pointer; }
+
+  .ed-textarea {
+    width: 100%; min-height: 300px; padding: 0.6rem;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+    color: var(--text); font-size: 0.82rem; line-height: 1.5;
+    font-family: 'Consolas', 'Courier New', monospace;
+    outline: none; resize: vertical; tab-size: 2;
+  }
+  .ed-textarea:focus { border-color: var(--accent); }
+
+  /* Badges */
+  .badge {
+    display: inline-block; font-size: 0.68rem; padding: 0.1rem 0.4rem;
+    border-radius: 10px; font-weight: 600;
+  }
+  .badge-tab { color: var(--accent); border: 1px solid rgba(0,151,188,0.3); background: rgba(0,151,188,0.08); }
+  .badge-panel { color: var(--green); border: 1px solid rgba(160,206,103,0.3); background: rgba(160,206,103,0.08); }
+
+  /* Preview */
+  .preview-frame {
+    width: 100%; border: 1px solid var(--border); border-radius: 4px;
+    background: #fafbfc; min-height: 200px;
+  }
+
+  /* ─── Toolbar row inside editor ─── */
+  .ed-toolbar {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+  }
+  .ed-toolbar-btn {
+    padding: 0.25rem 0.6rem; border: 1px solid var(--border);
+    border-radius: 3px; background: var(--bg2); color: var(--text);
+    font-size: 0.72rem; cursor: pointer; transition: all 0.15s;
+  }
+  .ed-toolbar-btn:hover { background: var(--bg); border-color: var(--accent); }
+  .ed-toolbar-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* ─── Modal ─── */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 500;
+    display: none; align-items: center; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1.2rem; min-width: 400px; max-width: 500px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .modal h3 { font-size: 1rem; margin-bottom: 0.8rem; }
+  .modal-actions { display: flex; gap: 0.5rem; margin-top: 1rem; justify-content: flex-end; }
+
+  /* ─── Move buttons ─── */
+  .move-btns { display: flex; gap: 2px; margin-left: 0.3rem; }
+  .move-btn {
+    padding: 0.15rem 0.35rem; border: 1px solid var(--border);
+    border-radius: 3px; background: var(--bg); color: var(--text2);
+    font-size: 0.65rem; cursor: pointer; line-height: 1;
+  }
+  .move-btn:hover { border-color: var(--accent); color: var(--text); }
+
+  /* Dirty indicator */
+  .dirty-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--yellow); display: none;
+  }
+  .dirty-dot.show { display: inline-block; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--green); color: #1a1a2e; padding: 0.6rem 1.2rem;
+    border-radius: 6px; font-size: 0.85rem; font-weight: 600;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s cubic-bezier(0.22,0.61,0.36,1);
+    z-index: 999;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <h1><span>pyRevit | </span>Ribbon Help Editor</h1>
+  <div style="display:flex;align-items:center;gap:0.5rem;">
+    <span class="dirty-dot" id="dirty-dot"></span>
+    <span id="status-text" style="font-size:0.75rem;color:rgba(255,255,255,0.6);">Loading...</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="topbar-btn" onclick="loadFile()">Reload from disk</button>
+    <button class="topbar-btn" onclick="addNewButton()">+ New Button</button>
+    <button class="topbar-btn primary" onclick="exportFile()">Save</button>
+  </div>
+</div>
+
+<!-- Main layout -->
+<div class="main">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>Buttons</h2>
+      <input class="sidebar-search" type="text" placeholder="Filter..." id="sidebar-search">
+    </div>
+    <div class="sidebar-tree" id="sidebar-tree">
+      <div style="padding:1rem;color:var(--text2);font-size:0.85rem;text-align:center;">
+        Open ribbon-help.html to begin
+      </div>
+    </div>
+  </div>
+
+  <!-- Editor -->
+  <div class="editor-area" id="editor-area">
+    <div class="editor-empty" id="editor-empty">Select a button from the sidebar to edit</div>
+    <div class="editor-scroll" id="editor-scroll" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- New Button Modal -->
+<div class="modal-backdrop" id="new-btn-modal">
+  <div class="modal">
+    <h3>Add New Button</h3>
+    <div class="ed-row">
+      <span class="ed-label">Label</span>
+      <input class="ed-input" id="new-btn-label" placeholder="e.g. My Tool">
+    </div>
+    <div class="ed-row">
+      <span class="ed-label">Slug</span>
+      <input class="ed-input" id="new-btn-slug" placeholder="auto-generated" style="color:var(--text2);" readonly>
+    </div>
+    <div class="ed-row">
+      <span class="ed-label">Tab</span>
+      <select class="ed-input" id="new-btn-tab"></select>
+    </div>
+    <div class="ed-row">
+      <span class="ed-label">Panel</span>
+      <select class="ed-input" id="new-btn-panel"></select>
+    </div>
+    <div class="ed-row">
+      <span class="ed-label">Size</span>
+      <select class="ed-input" id="new-btn-size">
+        <option value="large">Large (ribbon-btn)</option>
+        <option value="small">Small (stacked)</option>
+        <option value="split">Split / pulldown member</option>
+      </select>
+    </div>
+    <div class="ed-row">
+      <span class="ed-label">Split group</span>
+      <input class="ed-input" id="new-btn-split" placeholder="only for split — e.g. Schema">
+    </div>
+    <div class="ed-row">
+      <span class="ed-label">Icon file</span>
+      <input class="ed-input" id="new-btn-icon" placeholder="icons/my-tool.png">
+    </div>
+    <div class="ed-row" id="icon-pick-row" style="display:none;">
+      <span class="ed-label">Pick existing</span>
+      <select class="ed-input" id="icon-pick-select" onchange="onIconPickerChange()">
+        <option value="">— Select an existing icon —</option>
+      </select>
+    </div>
+    <div class="ed-row">
+      <span class="ed-label">&nbsp;</span>
+      <div style="flex:1; display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+        <input type="file" id="icon-file-input" accept="image/png,image/jpeg,image/gif,image/svg+xml,image/webp" style="display:none;" onchange="onIconFileSelected(event)">
+        <button type="button" class="topbar-btn" onclick="document.getElementById('icon-file-input').click()" style="padding:0.35rem 0.7rem;">Upload Icon...</button>
+        <span id="upload-status" style="font-size:0.75rem; color:var(--text2); flex:1; min-width:0;"></span>
+      </div>
+    </div>
+    <div class="ed-row" id="icon-preview-row" style="display:none;">
+      <span class="ed-label">Preview</span>
+      <div style="flex:1; display:flex; align-items:center; gap:0.6rem;">
+        <img id="icon-preview" style="max-width:64px; max-height:64px; border:1px solid var(--border); border-radius:4px; padding:4px; background:#fff;">
+        <span id="icon-preview-status" style="font-size:0.75rem;"></span>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="topbar-btn" onclick="closeModal('new-btn-modal')">Cancel</button>
+      <button class="topbar-btn primary" onclick="confirmNewButton()">Add Button</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  DATA MODEL
+// ════════════════════════════════════════════════════════════
+
+let sourceHTML = '';        // raw file content
+let parsedDoc = null;       // DOMParser result
+let buttons = [];           // [{slug, label, tab, panel, size, iconSrc, stackIndex}]
+let docs = {};              // slug -> {headerHTML, bodyHTML}
+let tabs = [];              // [{id, label}]
+let panels = {};            // tabId -> [{label, element}]
+let dirty = false;
+let activeSlug = null;
+
+// ════════════════════════════════════════════════════════════
+//  FILE I/O
+// ════════════════════════════════════════════════════════════
+
+const RIBBON_FILE = 'ribbon-help.html';
+
+function loadFile() {
+  // Re-fetch from same directory
+  fetchRibbonHelp();
+}
+
+function fetchRibbonHelp() {
+  fetch(RIBBON_FILE + '?t=' + Date.now())
+    .then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    })
+    .then(html => {
+      sourceHTML = html;
+      const prevSlug = activeSlug;
+      parseHTML(sourceHTML);
+      dirty = false;
+      document.getElementById('dirty-dot').classList.remove('show');
+      setStatus(RIBBON_FILE + ' loaded');
+      // Re-select previously active button if still exists
+      if (prevSlug && buttons.find(b => b.slug === prevSlug)) {
+        selectButton(prevSlug);
+      }
+    })
+    .catch(err => {
+      setStatus('Could not auto-load — use "Reload from disk"');
+      console.warn('Auto-load failed:', err);
+    });
+}
+
+async function exportFile() {
+  if (!parsedDoc) { showToast('No file loaded'); return; }
+
+  // Save current editor state if something is open
+  if (activeSlug) saveCurrentEditor();
+
+  const html = rebuildHTML();
+  const saveBtn = document.querySelector('.topbar-btn.primary');
+  saveBtn.textContent = 'Saving...';
+  saveBtn.disabled = true;
+
+  try {
+    const resp = await fetch('/api/save-help', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ html })
+    });
+    const result = await resp.json();
+    if (!resp.ok) throw new Error(result.error || 'Save failed');
+
+    dirty = false;
+    document.getElementById('dirty-dot').classList.remove('show');
+    showToast('Saved & deployed! Commit: ' + (result.commitSha || '').substring(0, 7));
+  } catch (err) {
+    showToast('Save failed: ' + err.message);
+    console.error('Save error:', err);
+  } finally {
+    saveBtn.textContent = 'Save';
+    saveBtn.disabled = false;
+  }
+}
+
+// Auto-load on startup
+document.addEventListener('DOMContentLoaded', fetchRibbonHelp);
+
+// ════════════════════════════════════════════════════════════
+//  PARSE
+// ════════════════════════════════════════════════════════════
+
+function parseHTML(html) {
+  const parser = new DOMParser();
+  parsedDoc = parser.parseFromString(html, 'text/html');
+
+  // Extract tabs
+  tabs = [];
+  parsedDoc.querySelectorAll('.ribbon-tab').forEach(t => {
+    tabs.push({ id: t.dataset.tab, label: t.textContent.trim() });
+  });
+
+  // Extract panels per tab
+  panels = {};
+  tabs.forEach(tab => {
+    const body = parsedDoc.getElementById('tab-' + tab.id);
+    if (!body) return;
+    panels[tab.id] = [];
+    body.querySelectorAll('.ribbon-panel').forEach(p => {
+      const label = p.querySelector('.panel-label')?.textContent.trim() || 'Unknown';
+      panels[tab.id].push({ label, element: p });
+    });
+  });
+
+  // Extract buttons. Walks each panel's children in document order so split
+  // buttons, separators and slide-out membership all survive a round-trip —
+  // a flat querySelectorAll would lose all three.
+  buttons = [];
+  tabs.forEach(tab => {
+    const tabPanels = panels[tab.id] || [];
+    tabPanels.forEach(panel => {
+      const common = { tab: tab.id, tabLabel: tab.label, panel: panel.label };
+      let pendingSep = false;
+
+      // A split button's members are its dropdown items, in order. The first
+      // is the primary (the one shown on the button face), exactly as Revit's
+      // SplitButton lists every command including its primary.
+      const pushSplit = (splitEl, slideout) => {
+        const group = splitEl.dataset.split || '';
+        // A fixed-face pulldown (Revit PulldownButton) marks the group with
+        // data-pulldown-icon; every member carries it so the regenerator can
+        // tell the two kinds apart.
+        const pulldownIcon = splitEl.dataset.pulldownIcon || '';
+        splitEl.querySelectorAll('.split-menu .split-item').forEach(item => {
+          const slug = item.dataset.slug;
+          if (!slug) return;
+          buttons.push({
+            ...common, slug,
+            label: item.querySelector('span')?.textContent.trim() || slug,
+            size: 'split', split: group, pulldownIcon,
+            iconSrc: item.querySelector('img')?.getAttribute('src') || '',
+            slideout, sepBefore: pendingSep
+          });
+          pendingSep = false;
+        });
+      };
+
+      const pushPlain = (btn, slideout) => {
+        const slug = btn.dataset.slug;
+        if (!slug) return;
+        buttons.push({
+          ...common, slug,
+          label: btn.querySelector('.label, .label-sm')?.textContent.trim() || slug,
+          size: btn.classList.contains('ribbon-btn') ? 'large' : 'small',
+          split: null,
+          iconSrc: btn.querySelector('img')?.getAttribute('src') || '',
+          slideout, sepBefore: pendingSep
+        });
+        pendingSep = false;
+      };
+
+      const walk = (container, slideout) => {
+        if (!container) return;
+        container.querySelectorAll(':scope > *').forEach(node => {
+          if (node.classList.contains('panel-sep'))    { pendingSep = true; return; }
+          if (node.classList.contains('ribbon-split')) { pushSplit(node, slideout); return; }
+          if (node.classList.contains('btn-stack')) {
+            node.querySelectorAll('.ribbon-btn-sm').forEach(sb => pushPlain(sb, slideout));
+            return;
+          }
+          if (node.classList.contains('ribbon-btn')) pushPlain(node, slideout);
+        });
+      };
+
+      walk(panel.element.querySelector(':scope > .panel-buttons'), false);
+      walk(panel.element.querySelector(':scope > .panel-slideout > .panel-buttons'), true);
+    });
+  });
+
+  // Extract docs
+  docs = {};
+  const store = parsedDoc.getElementById('doc-store');
+  if (store) {
+    store.querySelectorAll('[id^="doc-"]').forEach(section => {
+      const slug = section.id.replace('doc-', '');
+      const headerData = section.querySelector('.doc-header-data');
+      const bodyData = section.querySelector('.doc-body-data');
+      docs[slug] = {
+        headerHTML: headerData ? headerData.innerHTML : '',
+        bodyHTML: bodyData ? bodyData.innerHTML : ''
+      };
+    });
+  }
+
+  renderSidebar();
+}
+
+// ════════════════════════════════════════════════════════════
+//  SIDEBAR
+// ════════════════════════════════════════════════════════════
+
+function renderSidebar() {
+  const container = document.getElementById('sidebar-tree');
+  container.innerHTML = '';
+
+  const filter = document.getElementById('sidebar-search').value.toLowerCase();
+
+  let currentTab = null;
+  let currentPanel = null;
+
+  buttons.forEach(btn => {
+    if (filter && !btn.label.toLowerCase().includes(filter) && !btn.slug.toLowerCase().includes(filter)) return;
+
+    if (btn.tabLabel !== currentTab) {
+      currentTab = btn.tabLabel;
+      currentPanel = null;
+      const el = document.createElement('div');
+      el.className = 'tree-tab';
+      el.textContent = currentTab;
+      container.appendChild(el);
+    }
+    if (btn.panel !== currentPanel) {
+      currentPanel = btn.panel;
+      const el = document.createElement('div');
+      el.className = 'tree-panel';
+      el.textContent = currentPanel;
+      container.appendChild(el);
+    }
+
+    const el = document.createElement('button');
+    el.className = 'tree-btn' + (btn.slug === activeSlug ? ' active' : '');
+    const type = btn.size === 'split' ? 'SPLIT' : (btn.size === 'large' ? 'LG' : 'SM');
+    el.innerHTML = `
+      <span>${btn.label}${btn.slideout ? ' <span style="opacity:0.5;">(slide-out)</span>' : ''}</span>
+      <span class="btn-type">${type}</span>
+    `;
+    el.onclick = () => selectButton(btn.slug);
+    container.appendChild(el);
+  });
+}
+
+document.getElementById('sidebar-search').addEventListener('input', renderSidebar);
+
+// ════════════════════════════════════════════════════════════
+//  EDITOR
+// ════════════════════════════════════════════════════════════
+
+function selectButton(slug) {
+  // Save current before switching
+  if (activeSlug) saveCurrentEditor();
+
+  activeSlug = slug;
+  renderSidebar();
+
+  const btn = buttons.find(b => b.slug === slug);
+  if (!btn) return;
+
+  const doc = docs[slug] || { headerHTML: '', bodyHTML: '' };
+
+  // Parse meta badges from headerHTML
+  const tmpDiv = document.createElement('div');
+  tmpDiv.innerHTML = doc.headerHTML;
+  const metaBadges = tmpDiv.querySelectorAll('.meta-badge');
+  let tabBadge = '', panelBadge = '';
+  metaBadges.forEach(b => {
+    if (b.classList.contains('tab-badge')) tabBadge = b.textContent.trim();
+    else panelBadge = b.textContent.trim();
+  });
+
+  // Extract just the doc body content (between EDIT START/END comments or full content)
+  let bodyContent = doc.bodyHTML;
+
+  const editorScroll = document.getElementById('editor-scroll');
+  const editorEmpty = document.getElementById('editor-empty');
+  editorEmpty.style.display = 'none';
+  editorScroll.style.display = 'block';
+
+  editorScroll.innerHTML = `
+    <!-- Button Properties -->
+    <div class="ed-section">
+      <div class="ed-section-header" onclick="toggleSection(this)">
+        <span class="arrow">&#9660;</span> Button Properties
+      </div>
+      <div class="ed-section-body">
+        <div class="ed-row">
+          <span class="ed-label">Slug</span>
+          <input class="ed-input" id="ed-slug" value="${esc(btn.slug)}" readonly style="color:var(--text2);">
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">Label</span>
+          <input class="ed-input" id="ed-label" value="${esc(btn.label)}">
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">Tab</span>
+          <select class="ed-input" id="ed-tab">
+            ${tabs.map(t => `<option value="${esc(t.id)}" ${t.id === btn.tab ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">Panel</span>
+          <input class="ed-input" id="ed-panel" value="${esc(btn.panel)}">
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">Size</span>
+          <select class="ed-input" id="ed-size">
+            <option value="large" ${btn.size === 'large' ? 'selected' : ''}>Large</option>
+            <option value="small" ${btn.size === 'small' ? 'selected' : ''}>Small (stacked)</option>
+            <option value="split" ${btn.size === 'split' ? 'selected' : ''}>Split / pulldown member</option>
+          </select>
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">Split group</span>
+          <input class="ed-input" id="ed-split" value="${esc(btn.split || '')}"
+                 placeholder="e.g. Schema — buttons sharing this name form one pulldown">
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">Pulldown icon</span>
+          <input class="ed-input" id="ed-pulldown-icon" value="${esc(btn.pulldownIcon || '')}"
+                 placeholder="blank = split (first member on the face); an icon path = fixed-face pulldown">
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">Placement</span>
+          <div style="flex:1; display:flex; gap:1rem; align-items:center; font-size:0.8rem; color:var(--text2);">
+            <label style="display:flex; gap:0.35rem; align-items:center; cursor:pointer;">
+              <input type="checkbox" id="ed-slideout" ${btn.slideout ? 'checked' : ''}> In slide-out
+            </label>
+            <label style="display:flex; gap:0.35rem; align-items:center; cursor:pointer;">
+              <input type="checkbox" id="ed-sep" ${btn.sepBefore ? 'checked' : ''}> Separator before
+            </label>
+          </div>
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">Icon src</span>
+          <input class="ed-input" id="ed-icon" value="${esc(btn.iconSrc)}">
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">Tooltip</span>
+          <input class="ed-input" id="ed-tooltip" value="${esc(btn.label)}">
+        </div>
+      </div>
+    </div>
+
+    <!-- Doc Header (meta badges) -->
+    <div class="ed-section">
+      <div class="ed-section-header" onclick="toggleSection(this)">
+        <span class="arrow">&#9660;</span> Doc Header (Flyout Meta)
+      </div>
+      <div class="ed-section-body">
+        <div class="ed-row">
+          <span class="ed-label">Title</span>
+          <input class="ed-input" id="ed-doc-title" value="${esc(btn.label)}">
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">Tab badge</span>
+          <input class="ed-input" id="ed-doc-tab-badge" value="${esc(tabBadge || btn.tabLabel)}">
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">Panel badge</span>
+          <input class="ed-input" id="ed-doc-panel-badge" value="${esc(panelBadge || btn.panel)}">
+        </div>
+        <div class="ed-row">
+          <span class="ed-label">Icon</span>
+          <input class="ed-input" id="ed-doc-icon" value="${esc(btn.iconSrc)}">
+        </div>
+      </div>
+    </div>
+
+    <!-- Doc Body -->
+    <div class="ed-section">
+      <div class="ed-section-header" onclick="toggleSection(this)">
+        <span class="arrow">&#9660;</span> Doc Body (Flyout Content) &mdash; HTML
+      </div>
+      <div class="ed-section-body">
+        <div class="ed-toolbar">
+          <button class="ed-toolbar-btn" onclick="insertSnippet('h3')">H3</button>
+          <button class="ed-toolbar-btn" onclick="insertSnippet('h4')">H4</button>
+          <button class="ed-toolbar-btn" onclick="insertSnippet('p')">Paragraph</button>
+          <button class="ed-toolbar-btn" onclick="insertSnippet('ul')">Bullet List</button>
+          <button class="ed-toolbar-btn" onclick="insertSnippet('ol')">Numbered List</button>
+          <button class="ed-toolbar-btn" onclick="insertSnippet('steps')">Steps</button>
+          <button class="ed-toolbar-btn" onclick="insertSnippet('note')">Note</button>
+          <button class="ed-toolbar-btn" onclick="insertSnippet('warning')">Warning</button>
+          <button class="ed-toolbar-btn" onclick="insertSnippet('img')">Image</button>
+          <button class="ed-toolbar-btn" onclick="insertSnippet('table')">Table</button>
+          <button class="ed-toolbar-btn" onclick="insertSnippet('code')">Code Block</button>
+          <button class="ed-toolbar-btn" onclick="insertSnippet('split')">Split Layout</button>
+          <button class="ed-toolbar-btn" onclick="insertSnippet('tabs')">Doc Tabs</button>
+          <span style="flex:1;"></span>
+          <span style="width:1px;height:18px;background:var(--border);margin:0 0.3rem;"></span>
+          <input type="file" id="body-img-input" accept="image/png,image/jpeg,image/gif,image/svg+xml,image/webp" style="display:none;" onchange="onBodyImageSelected(event)">
+          <button class="ed-toolbar-btn" onclick="document.getElementById('body-img-input').click()" style="background:var(--accent);border-color:var(--accent);color:#fff;">+ Upload Image</button>
+          <span id="body-img-status" style="font-size:0.7rem;color:var(--text2);"></span>
+        </div>
+        <textarea class="ed-textarea" id="ed-doc-body" spellcheck="false">${escHTML(bodyContent)}</textarea>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div class="ed-section">
+      <div class="ed-section-header" onclick="toggleSection(this)">
+        <span class="arrow">&#9660;</span> Preview
+      </div>
+      <div class="ed-section-body" style="padding:0;">
+        <iframe class="preview-frame" id="preview-frame" style="width:100%;min-height:300px;border:none;border-radius:4px;"></iframe>
+      </div>
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="ed-section" style="border-color:rgba(231,76,60,0.3);">
+      <div class="ed-section-header" onclick="toggleSection(this)" style="color:var(--red);">
+        <span class="arrow">&#9660;</span> Danger Zone
+      </div>
+      <div class="ed-section-body">
+        <button class="topbar-btn danger" onclick="deleteButton('${esc(btn.slug)}')">Delete This Button</button>
+      </div>
+    </div>
+  `;
+
+  // Listen for changes to mark dirty
+  editorScroll.querySelectorAll('input, select, textarea').forEach(el => {
+    el.addEventListener('input', markDirty);
+  });
+
+  // Initial preview
+  updatePreview();
+  document.getElementById('ed-doc-body').addEventListener('input', updatePreview);
+}
+
+function saveCurrentEditor() {
+  if (!activeSlug) return;
+  const btn = buttons.find(b => b.slug === activeSlug);
+  if (!btn) return;
+
+  const labelEl = document.getElementById('ed-label');
+  if (!labelEl) return; // editor not rendered
+
+  // Update button data
+  btn.label = labelEl.value;
+  btn.tab = document.getElementById('ed-tab').value;
+  btn.tabLabel = tabs.find(t => t.id === btn.tab)?.label || btn.tab;
+  btn.panel = document.getElementById('ed-panel').value;
+  btn.size = document.getElementById('ed-size').value;
+  btn.split = btn.size === 'split'
+    ? (document.getElementById('ed-split').value.trim() || btn.label)
+    : null;
+  btn.pulldownIcon = btn.size === 'split'
+    ? document.getElementById('ed-pulldown-icon').value.trim()
+    : '';
+  // The face icon belongs to the GROUP — keep every member in step.
+  if (btn.size === 'split') {
+    buttons.forEach(b => {
+      if (b !== btn && b.size === 'split' && b.split === btn.split && b.panel === btn.panel && b.tab === btn.tab)
+        b.pulldownIcon = btn.pulldownIcon;
+    });
+  }
+  btn.slideout = document.getElementById('ed-slideout').checked;
+  btn.sepBefore = document.getElementById('ed-sep').checked;
+  btn.iconSrc = document.getElementById('ed-icon').value;
+
+  // Update doc data
+  const title = document.getElementById('ed-doc-title').value;
+  const tabBadge = document.getElementById('ed-doc-tab-badge').value;
+  const panelBadge = document.getElementById('ed-doc-panel-badge').value;
+  const docIcon = document.getElementById('ed-doc-icon').value;
+  const bodyHTML = document.getElementById('ed-doc-body').value;
+
+  docs[activeSlug] = {
+    headerHTML: `
+        <img src="${docIcon}" alt="" class="doc-icon">
+        <div>
+          <h2>${title}</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">${tabBadge}</span>
+          <span class="meta-badge">${panelBadge}</span>
+
+          </div>
+        </div>`,
+    bodyHTML: bodyHTML
+  };
+}
+
+function toggleSection(header) {
+  header.classList.toggle('collapsed');
+  const body = header.nextElementSibling;
+  body.classList.toggle('collapsed');
+}
+
+function markDirty() {
+  dirty = true;
+  document.getElementById('dirty-dot').classList.add('show');
+}
+
+// ════════════════════════════════════════════════════════════
+//  SNIPPET INSERTION
+// ════════════════════════════════════════════════════════════
+
+const snippets = {
+  h3: '<h3>Heading</h3>',
+  h4: '<h4>Small Heading</h4>',
+  p: '<p>Paragraph text here.</p>',
+  ul: '<ul>\n  <li>Item one</li>\n  <li>Item two</li>\n</ul>',
+  ol: '<ol>\n  <li>Step one</li>\n  <li>Step two</li>\n</ol>',
+  steps: '<ol class="steps">\n  <li>First step</li>\n  <li>Second step</li>\n  <li>Third step</li>\n</ol>',
+  note: '<div class="note">Tip or note text here.</div>',
+  warning: '<div class="warning">Warning text here.</div>',
+  img: '<img src="img/screenshot.png" alt="description">',
+  table: '<table>\n  <tr><th>Header 1</th><th>Header 2</th></tr>\n  <tr><td>Cell 1</td><td>Cell 2</td></tr>\n</table>',
+  code: '<pre>code block here</pre>',
+  split: '<div class="split">\n  <div>\n    <h3>Left</h3>\n    <p>Content</p>\n  </div>\n  <div>\n    <h3>Right</h3>\n    <p>Content</p>\n  </div>\n</div>',
+  tabs: '<div class="doc-tabs">\n  <button class="doc-tab active" data-target="tab-id-1">Tab 1</button>\n  <button class="doc-tab" data-target="tab-id-2">Tab 2</button>\n</div>\n<div class="doc-tab-content active" id="tab-id-1">\n  <p>Tab 1 content</p>\n</div>\n<div class="doc-tab-content" id="tab-id-2">\n  <p>Tab 2 content</p>\n</div>'
+};
+
+function insertSnippet(type) {
+  const ta = document.getElementById('ed-doc-body');
+  if (!ta) return;
+  const snippet = snippets[type] || '';
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  const before = ta.value.substring(0, start);
+  const after = ta.value.substring(end);
+  const needsNewline = before.length > 0 && !before.endsWith('\n') ? '\n' : '';
+  ta.value = before + needsNewline + snippet + '\n' + after;
+  ta.selectionStart = ta.selectionEnd = start + needsNewline.length + snippet.length + 1;
+  ta.focus();
+  markDirty();
+  updatePreview();
+}
+
+function insertTextAtCursor(text) {
+  const ta = document.getElementById('ed-doc-body');
+  if (!ta) return;
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  const before = ta.value.substring(0, start);
+  const after = ta.value.substring(end);
+  const needsNewline = before.length > 0 && !before.endsWith('\n') ? '\n' : '';
+  ta.value = before + needsNewline + text + '\n' + after;
+  ta.selectionStart = ta.selectionEnd = start + needsNewline.length + text.length + 1;
+  ta.focus();
+  markDirty();
+  updatePreview();
+}
+
+async function onBodyImageSelected(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = ''; // allow re-selecting same file later
+
+  const statusEl = document.getElementById('body-img-status');
+  const altText = file.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
+
+  // Use original filename, sanitized — don't auto-rename body images
+  let targetName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
+
+  statusEl.textContent = 'Reading...';
+  statusEl.style.color = 'var(--text2)';
+
+  try {
+    const base64 = await fileToBase64(file);
+
+    statusEl.textContent = 'Uploading ' + targetName + '...';
+
+    let resp = await fetch('/api/upload-icon', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: targetName, contentBase64: base64, folder: 'img' })
+    });
+    let result = await resp.json();
+
+    if (resp.status === 409 && result.exists) {
+      const choice = prompt(
+        'Image "' + result.filename + '" already exists.\n\n' +
+        'Type R to Replace, or enter a new filename (e.g. ' + targetName.replace(/(\.[^.]+)$/, '-2$1') + '):',
+        targetName.replace(/(\.[^.]+)$/, '-2$1')
+      );
+      if (choice === null) {
+        statusEl.textContent = 'Upload canceled.';
+        statusEl.style.color = 'var(--yellow)';
+        return;
+      }
+
+      const overwrite = choice.trim().toUpperCase() === 'R';
+      if (!overwrite) targetName = choice.trim().replace(/[^a-zA-Z0-9._-]/g, '-');
+
+      resp = await fetch('/api/upload-icon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: targetName, contentBase64: base64, folder: 'img', overwrite })
+      });
+      result = await resp.json();
+    }
+
+    if (!resp.ok) {
+      const msg = result.details ? result.error + ' — ' + result.details : (result.error || 'Upload failed');
+      throw new Error(msg);
+    }
+
+    // Insert <img> tag at cursor
+    insertTextAtCursor(`<img src="${result.path}" alt="${altText}">`);
+
+    statusEl.textContent = (result.replaced ? 'Replaced ' : 'Uploaded ') + result.filename + ' (deploys ~1 min)';
+    statusEl.style.color = 'var(--green)';
+  } catch (err) {
+    statusEl.textContent = 'Upload failed: ' + err.message;
+    statusEl.style.color = 'var(--red)';
+    console.error('Body image upload error:', err);
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  PREVIEW
+// ════════════════════════════════════════════════════════════
+
+function updatePreview() {
+  const bodyEl = document.getElementById('ed-doc-body');
+  const frame = document.getElementById('preview-frame');
+  if (!bodyEl || !frame) return;
+
+  // Extract the flyout body styles from the original file
+  const previewHTML = `<!DOCTYPE html>
+<html><head><style>
+  body { font-family: 'Segoe UI', sans-serif; padding: 1.5rem; color: #333; font-size: 0.92rem; line-height: 1.75; background: #fafbfc; }
+  h3 { font-size: 1rem; font-weight: 700; color: #1a1a2e; margin: 1.4rem 0 0.5rem; padding-bottom: 0.3rem; border-bottom: 1px solid #eee; }
+  h4 { font-size: 0.88rem; font-weight: 600; color: #666; margin: 1rem 0 0.3rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  p { margin-bottom: 0.7rem; color: #333; }
+  code { background: #f0f2f5; padding: 0.15rem 0.45rem; border-radius: 4px; font-family: Consolas, monospace; font-size: 0.84rem; color: #c7254e; }
+  a { color: #0078d4; text-decoration: none; }
+  img { max-width: 100%; border-radius: 8px; margin: 1rem 0; border: 1px solid #e0e4ea; }
+  ul, ol { margin: 0.5rem 0 0.8rem 1.5rem; font-size: 0.9rem; }
+  li { margin-bottom: 0.35rem; }
+  pre { background: #1e1e2e; color: #e0e0e0; border: 1px solid #ddd; border-radius: 8px; padding: 1rem; font-family: Consolas, monospace; font-size: 0.84rem; overflow-x: auto; margin: 1rem 0; }
+  blockquote { border-left: 3px solid #0078d4; padding: 0.6rem 1.2rem; margin: 1rem 0; background: #f0f7ff; border-radius: 0 6px 6px 0; }
+  .note { background: #fef9ed; border: 1px solid #f0dca0; border-radius: 8px; padding: 0.7rem 1.2rem; margin: 1rem 0; color: #7a5e00; }
+  .warning { background: #fef2f2; border: 1px solid #f5c6c6; border-radius: 8px; padding: 0.7rem 1.2rem; margin: 1rem 0; color: #b91c1c; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
+  th { text-align: left; padding: 0.6rem 0.8rem; background: #f5f7fa; border-bottom: 2px solid #dde; color: #1a1a2e; font-weight: 600; }
+  td { padding: 0.5rem 0.8rem; border-bottom: 1px solid #eee; }
+  .steps { counter-reset: step; list-style: none; margin-left: 0; padding-left: 0; }
+  .steps li { counter-increment: step; padding-left: 2.2rem; position: relative; margin-bottom: 0.7rem; }
+  .steps li::before { content: counter(step); position: absolute; left: 0; top: 0.1rem; width: 1.5rem; height: 1.5rem; background: #0078d4; color: #fff; border-radius: 50%; font-size: 0.78rem; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 1rem 0; }
+  .no-docs { color: #777 !important; font-style: italic; }
+  .doc-tabs { display: flex; gap: 0; border-bottom: 2px solid #e5e7eb; margin-bottom: 1.2rem; }
+  .doc-tab { padding: 0.5rem 1.1rem; border: none; background: none; font-size: 0.88rem; font-weight: 600; color: #888; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+  .doc-tab.active { color: #0078d4; border-bottom-color: #0078d4; }
+  .doc-tab-content { display: none; }
+  .doc-tab-content.active { display: block; }
+</style></head><body>${bodyEl.value}</body></html>`;
+
+  frame.srcdoc = previewHTML;
+  // Auto-resize
+  frame.onload = () => {
+    try {
+      const h = frame.contentDocument.body.scrollHeight + 40;
+      frame.style.height = Math.max(200, Math.min(h, 600)) + 'px';
+    } catch(e) {}
+  };
+}
+
+// ════════════════════════════════════════════════════════════
+//  ADD / DELETE BUTTON
+// ════════════════════════════════════════════════════════════
+
+let availableIcons = []; // cached list from /api/list-assets?folder=icons
+
+async function fetchIconList() {
+  try {
+    const resp = await fetch('/api/list-assets?folder=icons');
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    availableIcons = data.files || [];
+  } catch (err) {
+    console.warn('Could not fetch icon list:', err);
+    availableIcons = [];
+  }
+}
+
+function populateIconPicker() {
+  const select = document.getElementById('icon-pick-select');
+  select.innerHTML = '<option value="">— Select an existing icon —</option>' +
+    availableIcons.map(name => `<option value="icons/${esc(name)}">${esc(name)}</option>`).join('');
+}
+
+function refreshIconMatch() {
+  const slug = document.getElementById('new-btn-slug').value;
+  const previewRow = document.getElementById('icon-preview-row');
+  const previewImg = document.getElementById('icon-preview');
+  const previewStatus = document.getElementById('icon-preview-status');
+  const pickRow = document.getElementById('icon-pick-row');
+
+  if (!slug) {
+    previewRow.style.display = 'none';
+    pickRow.style.display = availableIcons.length ? 'flex' : 'none';
+    return;
+  }
+
+  // Look for icons/{slug}.{ext} where ext is one of common image types
+  const matches = availableIcons.filter(name => {
+    const base = name.replace(/\.[^.]+$/, '');
+    return base.toLowerCase() === slug.toLowerCase();
+  });
+
+  if (matches.length > 0) {
+    // Use the first match
+    const matchName = matches[0];
+    const path = 'icons/' + matchName;
+    document.getElementById('new-btn-icon').value = path;
+    previewImg.src = path + '?t=' + Date.now();
+    previewImg.onerror = () => { previewImg.src = ''; };
+    previewStatus.textContent = '✓ Matched existing icon: ' + matchName;
+    previewStatus.style.color = 'var(--green)';
+    previewRow.style.display = 'flex';
+    pickRow.style.display = 'none';
+  } else {
+    previewRow.style.display = 'none';
+    pickRow.style.display = availableIcons.length ? 'flex' : 'none';
+  }
+}
+
+function onIconPickerChange() {
+  const select = document.getElementById('icon-pick-select');
+  const path = select.value;
+  if (!path) return;
+
+  document.getElementById('new-btn-icon').value = path;
+
+  const previewRow = document.getElementById('icon-preview-row');
+  const previewImg = document.getElementById('icon-preview');
+  const previewStatus = document.getElementById('icon-preview-status');
+  previewImg.src = path + '?t=' + Date.now();
+  previewImg.onerror = () => { previewImg.src = ''; };
+  previewStatus.textContent = 'Selected from existing icons';
+  previewStatus.style.color = 'var(--text2)';
+  previewRow.style.display = 'flex';
+}
+
+async function addNewButton() {
+  if (!parsedDoc) { showToast('Load a file first'); return; }
+  // Populate selects
+  const tabSelect = document.getElementById('new-btn-tab');
+  tabSelect.innerHTML = tabs.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
+
+  // Build panel options from first tab
+  updateNewPanelSelect();
+  tabSelect.onchange = updateNewPanelSelect;
+
+  document.getElementById('new-btn-label').value = '';
+  document.getElementById('new-btn-slug').value = '';
+  document.getElementById('new-btn-icon').value = '';
+  document.getElementById('upload-status').textContent = '';
+  document.getElementById('icon-preview-row').style.display = 'none';
+  document.getElementById('icon-pick-row').style.display = 'none';
+  document.getElementById('icon-pick-select').value = '';
+  document.getElementById('icon-file-input').value = '';
+  document.getElementById('new-btn-modal').classList.add('open');
+
+  // Fetch icon list (in background) and populate picker
+  fetchIconList().then(() => {
+    populateIconPicker();
+    refreshIconMatch();
+  });
+
+  let lastAutoIcon = '';
+  document.getElementById('new-btn-label').oninput = () => {
+    const label = document.getElementById('new-btn-label').value;
+    const newSlug = slugify(label);
+    document.getElementById('new-btn-slug').value = newSlug;
+    const iconField = document.getElementById('new-btn-icon');
+    // Update icon path if empty OR still matches our last auto-generated value
+    if (!iconField.value || iconField.value === lastAutoIcon) {
+      const newIcon = 'icons/' + newSlug + '.png';
+      iconField.value = newIcon;
+      lastAutoIcon = newIcon;
+    }
+    refreshIconMatch();
+  };
+}
+
+async function onIconFileSelected(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const statusEl = document.getElementById('upload-status');
+  const previewRow = document.getElementById('icon-preview-row');
+  const previewImg = document.getElementById('icon-preview');
+  const previewStatus = document.getElementById('icon-preview-status');
+  const iconField = document.getElementById('new-btn-icon');
+
+  // Determine target filename — prefer slug + original extension
+  const slug = document.getElementById('new-btn-slug').value || slugify(file.name.replace(/\.[^.]+$/, ''));
+  const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+  const targetName = (slug || file.name.replace(/\.[^.]+$/, '')) + '.' + ext;
+
+  statusEl.textContent = 'Reading...';
+  statusEl.style.color = 'var(--text2)';
+
+  try {
+    const base64 = await fileToBase64(file);
+
+    // Local preview
+    previewImg.src = 'data:' + (file.type || 'image/png') + ';base64,' + base64;
+    if (previewStatus) {
+      previewStatus.textContent = 'New upload (will deploy on Save)';
+      previewStatus.style.color = 'var(--text2)';
+    }
+    previewRow.style.display = 'flex';
+
+    statusEl.textContent = 'Uploading ' + targetName + '...';
+
+    let resp = await fetch('/api/upload-icon', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: targetName, contentBase64: base64, folder: 'icons' })
+    });
+    let result = await resp.json();
+
+    if (resp.status === 409 && result.exists) {
+      if (!confirm('Icon "' + result.filename + '" already exists. Replace it?')) {
+        statusEl.textContent = 'Upload canceled.';
+        statusEl.style.color = 'var(--yellow)';
+        return;
+      }
+      resp = await fetch('/api/upload-icon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: targetName, contentBase64: base64, folder: 'icons', overwrite: true })
+      });
+      result = await resp.json();
+    }
+
+    if (!resp.ok) {
+      const msg = result.details ? result.error + ' — ' + result.details : (result.error || 'Upload failed');
+      throw new Error(msg);
+    }
+
+    iconField.value = result.path;
+    statusEl.textContent = (result.replaced ? 'Replaced ' : 'Uploaded ') + result.filename + ' (deploys in ~1 min)';
+    statusEl.style.color = 'var(--green)';
+
+    // Refresh local icon list cache so the picker reflects the new file
+    if (!availableIcons.includes(result.filename)) {
+      availableIcons.push(result.filename);
+      availableIcons.sort();
+      populateIconPicker();
+    }
+  } catch (err) {
+    statusEl.textContent = 'Upload failed: ' + err.message;
+    statusEl.style.color = 'var(--red)';
+    console.error('Icon upload error:', err);
+  }
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      // strip "data:...;base64," prefix
+      const result = reader.result;
+      const comma = result.indexOf(',');
+      resolve(comma >= 0 ? result.substring(comma + 1) : result);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function updateNewPanelSelect() {
+  const tabId = document.getElementById('new-btn-tab').value;
+  const panelSelect = document.getElementById('new-btn-panel');
+  const tabPanels = panels[tabId] || [];
+  panelSelect.innerHTML = tabPanels.map(p => `<option value="${esc(p.label)}">${esc(p.label)}</option>`).join('');
+}
+
+function confirmNewButton() {
+  const label = document.getElementById('new-btn-label').value.trim();
+  if (!label) { showToast('Label is required'); return; }
+
+  const slug = slugify(label);
+  if (buttons.find(b => b.slug === slug)) { showToast('Slug already exists: ' + slug); return; }
+
+  const tabId = document.getElementById('new-btn-tab').value;
+  const tabLabel = tabs.find(t => t.id === tabId)?.label || tabId;
+  const panel = document.getElementById('new-btn-panel').value;
+  const size = document.getElementById('new-btn-size').value;
+  const iconSrc = document.getElementById('new-btn-icon').value.trim();
+  const split = size === 'split'
+    ? (document.getElementById('new-btn-split').value.trim() || label)
+    : null;
+
+  const newBtn = {
+    slug, label, tab: tabId, tabLabel, panel, size, iconSrc,
+    split, slideout: false, sepBefore: false, pulldownIcon: ''
+  };
+  if (split) {
+    const sibling = buttons.find(b => b.size === 'split' && b.split === split && b.panel === panel && b.tab === tabId && b.pulldownIcon);
+    if (sibling) newBtn.pulldownIcon = sibling.pulldownIcon;
+  }
+
+  // Split members are grouped by being CONSECUTIVE, so a new member has to land
+  // next to the rest of its group — appending would emit a second, separate
+  // pulldown with the same name.
+  let lastOfGroup = -1;
+  if (split) {
+    buttons.forEach((b, i) => {
+      if (b.size === 'split' && b.split === split && b.panel === panel && b.tab === tabId) lastOfGroup = i;
+    });
+  }
+  if (lastOfGroup >= 0) buttons.splice(lastOfGroup + 1, 0, newBtn);
+  else buttons.push(newBtn);
+
+  // Create default doc
+  docs[slug] = {
+    headerHTML: `
+        <img src="${iconSrc}" alt="" class="doc-icon">
+        <div>
+          <h2>${label}</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">${tabLabel}</span>
+          <span class="meta-badge">${panel}</span>
+
+          </div>
+        </div>`,
+    bodyHTML: `\n        <!-- EDIT START: ${slug} — Add your HTML documentation below -->\n\t\t<h3>Description</h3>\n        <p class="no-docs">Documentation needed.</p>\n        <!-- EDIT END: ${slug} -->\n`
+  };
+
+  closeModal('new-btn-modal');
+  markDirty();
+  renderSidebar();
+  selectButton(slug);
+  showToast('Added: ' + label);
+}
+
+function deleteButton(slug) {
+  if (!confirm('Delete button "' + slug + '" and its documentation?')) return;
+
+  buttons = buttons.filter(b => b.slug !== slug);
+  delete docs[slug];
+
+  if (activeSlug === slug) {
+    activeSlug = null;
+    document.getElementById('editor-scroll').style.display = 'none';
+    document.getElementById('editor-empty').style.display = 'flex';
+  }
+  markDirty();
+  renderSidebar();
+  showToast('Deleted: ' + slug);
+}
+
+// ════════════════════════════════════════════════════════════
+//  REBUILD HTML
+// ════════════════════════════════════════════════════════════
+
+function rebuildHTML() {
+  // We rebuild by modifying the parsed DOM then serializing
+  // Strategy: extract CSS + header from source, rebuild ribbon + docs + script
+
+  // Get CSS block (everything from start to </style>)
+  const styleEnd = sourceHTML.indexOf('</style>') + '</style>'.length;
+  const headEnd = sourceHTML.indexOf('</head>');
+  const cssBlock = sourceHTML.substring(0, headEnd + '</head>'.length);
+
+  // Build ribbon tabs
+  let html = cssBlock + '\n<body>\n\n<div class="page-wrapper">\n\n';
+
+  // Header. Lifted out by DOM node, not regex — the old non-greedy
+  // /<div class="site-header">[\s\S]*?<\/div>/ stopped at the FIRST closing
+  // tag, so any nested element with a </div> silently truncated the header.
+  const headerEl = parsedDoc.querySelector('.site-header');
+  if (headerEl) {
+    html += '  ' + headerEl.outerHTML + '\n\n';
+  }
+
+  // Ribbon container
+  html += ' <div class="ribbon-container">\n';
+  html += '    <div class="ribbon-tabs">\n';
+  tabs.forEach((tab, i) => {
+    html += `    <button class="ribbon-tab${i === 0 ? ' active' : ''}" data-tab="${tab.id}">${tab.label}</button>\n`;
+  });
+  html += '    </div>\n';
+
+  // Tab bodies
+  tabs.forEach((tab, ti) => {
+    html += `  <div class="ribbon-body" id="tab-${tab.id}" style="display:${ti === 0 ? 'block' : 'none'}">\n`;
+    html += '    <div class="ribbon-panels">\n';
+
+    // Group buttons by panel for this tab
+    const tabButtons = buttons.filter(b => b.tab === tab.id);
+    const panelGroups = [];
+    const panelOrder = [];
+    tabButtons.forEach(btn => {
+      if (!panelOrder.includes(btn.panel)) panelOrder.push(btn.panel);
+    });
+
+    panelOrder.forEach(panelLabel => {
+      const pbtns     = tabButtons.filter(b => b.panel === panelLabel);
+      const mainBtns  = pbtns.filter(b => !b.slideout);
+      const slideBtns = pbtns.filter(b => b.slideout);
+      const hasSlideout = slideBtns.length > 0;
+
+      html += `      <div class="ribbon-panel${hasSlideout ? ' has-slideout' : ''}">\n`;
+      html += buildPanelButtons(mainBtns, '        ');
+
+      if (hasSlideout) {
+        // Revit's panel.AddSlideOut() — the panel label becomes the chevron.
+        html += '        <button class="panel-label slideout-toggle" aria-expanded="false">\n';
+        html += `          ${panelLabel}<span class="slideout-arrow"></span>\n`;
+        html += '        </button>\n';
+        html += '        <div class="panel-slideout">\n';
+        html += buildPanelButtons(slideBtns, '          ');
+        html += '          <div class="slideout-caption">Slide-out</div>\n';
+        html += '        </div>\n';
+      } else {
+        html += `        <div class="panel-label">${panelLabel}</div>\n`;
+      }
+
+      html += '      </div>\n';
+    });
+
+    html += '    </div>\n';
+    html += '  </div>\n';
+  });
+
+  html += '  </div>\n\n';
+
+  // Empty state — carried over from the source file rather than hardcoded, so
+  // swapping its logo in ribbon-help.html isn't silently reverted on save.
+  const emptyEl = parsedDoc.getElementById('empty-state');
+  if (emptyEl) {
+    html += '  ' + emptyEl.outerHTML + '\n\n</div>\n\n';
+  } else {
+    html += `  <div class="empty-state" id="empty-state">
+    <p>Select a tool from the ribbon above to view its documentation</p>
+  </div>\n\n</div>\n\n`;
+  }
+
+  // Flyout backdrop + panel
+  html += '<!-- Flyout backdrop -->\n<div class="flyout-backdrop" id="flyout-backdrop"></div>\n\n';
+  html += '<!-- Flyout panel -->\n<div class="flyout-panel" id="flyout-panel">\n';
+  html += '  <div class="flyout-header" id="flyout-header">\n    <!-- Populated dynamically -->\n  </div>\n';
+  html += '  <div class="flyout-body" id="flyout-body">\n    <!-- Populated dynamically -->\n  </div>\n</div>\n\n';
+
+  // Doc store
+  html += '<!-- Hidden doc sections (data store) -->\n<div style="display:none" id="doc-store">\n';
+
+  // Preserve the HTML quick reference comment from original
+  const refComment = sourceHTML.match(/<!--\s*\n\s*╔══[\s\S]*?╚══[^]*?-->/);
+  if (refComment) {
+    html += '  ' + refComment[0] + '\n\n';
+  }
+
+  // Write each doc section
+  const written = new Set();
+  buttons.forEach(btn => {
+    const doc = docs[btn.slug];
+    if (!doc || written.has(btn.slug)) return;
+    written.add(btn.slug);
+    html += `    <!-- ═══════ TOOL: ${btn.label} ═══════ -->\n`;
+    html += `    <div id="doc-${btn.slug}">\n`;
+    html += `      <div class="doc-header-data">${doc.headerHTML}\n      </div>\n`;
+    html += `      <div class="doc-body-data">${doc.bodyHTML}\n      </div>\n`;
+    html += `    </div>\n\n`;
+  });
+
+  // Preserve docs that no longer have a ribbon button. Retired tools are still
+  // reachable through openFlyout() links inside other docs (Option Solver links
+  // to Create Solved, for example), so dropping them here would break those
+  // links and silently discard the writing behind them.
+  Object.keys(docs).forEach(slug => {
+    if (written.has(slug)) return;
+    const doc = docs[slug];
+    html += `    <!-- ═══════ TOOL: ${slug} (no ribbon button) ═══════ -->\n`;
+    html += `    <div id="doc-${slug}">\n`;
+    html += `      <div class="doc-header-data">${doc.headerHTML}\n      </div>\n`;
+    html += `      <div class="doc-body-data">${doc.bodyHTML}\n      </div>\n`;
+    html += `    </div>\n\n`;
+  });
+
+  html += '</div>\n\n';
+
+  // Script — extract from original
+  const scriptMatch = sourceHTML.match(/<script>[\s\S]*?<\/script>/);
+  if (scriptMatch) {
+    html += scriptMatch[0] + '\n\n';
+  }
+
+  html += '</html>';
+  return html;
+}
+
+// Emit one <div class="panel-buttons"> for a list of buttons, grouping
+// consecutive small buttons into stacks (max 3, as Revit does) and consecutive
+// same-group split members into a single split button.
+function buildPanelButtons(list, pad) {
+  let html = `${pad}<div class="panel-buttons">\n`;
+  let i = 0;
+
+  while (i < list.length) {
+    const btn = list[i];
+    if (btn.sepBefore) html += `${pad}  <div class="panel-sep"></div>\n`;
+
+    if (btn.size === 'split') {
+      const group = btn.split || btn.label;
+      const members = [];
+      while (i < list.length && list[i].size === 'split'
+             && (list[i].split || list[i].label) === group) {
+        members.push(list[i]);
+        i++;
+      }
+      html += buildSplitBtn(group, members, pad + '  ');
+
+    } else if (btn.size === 'small') {
+      const stack = [];
+      // A separator ends the current stack rather than being swallowed by it.
+      while (i < list.length && list[i].size === 'small' && stack.length < 3
+             && !(stack.length && list[i].sepBefore)) {
+        stack.push(list[i]);
+        i++;
+      }
+      html += `${pad}  <div class="btn-stack">\n`;
+      stack.forEach(sb => { html += buildSmallBtn(sb, pad + '    '); });
+      html += `${pad}  </div>\n`;
+
+    } else {
+      html += buildLargeBtn(btn, pad + '  ');
+      i++;
+    }
+  }
+
+  html += `${pad}</div>\n`;
+  return html;
+}
+
+function buildSplitBtn(group, members, pad) {
+  const primary = members[0];
+  const pulldownIcon = (members.find(m => m.pulldownIcon) || {}).pulldownIcon || '';
+
+  let html;
+  if (pulldownIcon) {
+    // Revit PulldownButton: fixed face (group icon + group label), no primary.
+    html  = `${pad}<div class="ribbon-split ribbon-pulldown" data-split="${esc(group)}" data-pulldown-icon="${esc(pulldownIcon)}">\n`;
+    html += `${pad}  <a href="javascript:void(0)" class="ribbon-btn split-btn" data-tooltip="${esc(group)}">\n`;
+    html += `${pad}    <span class="icon"><img src="${esc(pulldownIcon)}" alt="${esc(group)}" class="icon-img"></span>\n`;
+    html += `${pad}    <span class="split-label-row">\n`;
+    html += `${pad}      <span class="label">${esc(group)}</span>\n`;
+    html += `${pad}      <span class="split-caret"></span>\n`;
+    html += `${pad}    </span>\n`;
+    html += `${pad}  </a>\n`;
+  } else {
+    // Revit SplitButton: the first member is the face.
+    const iconHTML = primary.iconSrc
+      ? `<span class="icon"><img src="${primary.iconSrc}" alt="${esc(primary.label)}" class="icon-img"></span>`
+      : `<span class="icon"><span class="icon-fallback">${primary.label.charAt(0)}</span></span>`;
+    html  = `${pad}<div class="ribbon-split" data-split="${esc(group)}">\n`;
+    html += `${pad}  <a href="javascript:void(0)" class="ribbon-btn split-btn" data-slug="${primary.slug}" data-tooltip="${esc(primary.label)}">\n`;
+    html += `${pad}    ${iconHTML}\n`;
+    html += `${pad}    <span class="split-label-row">\n`;
+    html += `${pad}      <span class="label">${primary.label}</span>\n`;
+    html += `${pad}      <span class="split-caret"></span>\n`;
+    html += `${pad}    </span>\n`;
+    html += `${pad}  </a>\n`;
+  }
+  html += `${pad}  <div class="split-menu">\n`;
+  members.forEach(m => {
+    const img = m.iconSrc ? `<img src="${m.iconSrc}" alt="">` : '';
+    html += `${pad}    <a href="javascript:void(0)" class="split-item" data-slug="${m.slug}">\n`;
+    html += `${pad}      ${img}<span>${m.label}</span>\n`;
+    html += `${pad}    </a>\n`;
+  });
+  html += `${pad}  </div>\n`;
+  html += `${pad}</div>\n`;
+  return html;
+}
+
+function buildLargeBtn(btn, pad = '          ') {
+  const iconHTML = btn.iconSrc
+    ? `<span class="icon"><img src="${btn.iconSrc}" alt="${esc(btn.label)}" class="icon-img"></span>`
+    : `<span class="icon"><span class="icon-fallback">${btn.label.charAt(0)}</span></span>`;
+  return `${pad}<a href="javascript:void(0)" class="ribbon-btn" data-slug="${btn.slug}" data-tooltip="${esc(btn.label)}">
+${pad}  ${iconHTML}
+${pad}  <span class="label">${btn.label}</span>
+${pad}</a>\n`;
+}
+
+function buildSmallBtn(btn, pad = '            ') {
+  const iconHTML = btn.iconSrc
+    ? `<span class="icon-sm"><img src="${btn.iconSrc}" alt="${esc(btn.label)}" class="icon-img-sm"></span>`
+    : `<span class="icon-sm"><span class="icon-fallback-sm">${btn.label.charAt(0)}</span></span>`;
+  return `${pad}<a href="javascript:void(0)" class="ribbon-btn-sm" data-slug="${btn.slug}" data-tooltip="${esc(btn.label)}">
+${pad}  ${iconHTML}
+${pad}  <span class="label-sm">${btn.label}</span>
+${pad}</a>\n`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════════════════════════
+
+function slugify(str) {
+  return str.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+}
+
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function escHTML(str) {
+  // For textarea content — only escape < that would break the textarea tag
+  return String(str).replace(/<\/textarea/gi, '&lt;/textarea');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function setStatus(msg) {
+  document.getElementById('status-text').textContent = msg;
+}
+
+// Close modals on backdrop click
+document.querySelectorAll('.modal-backdrop').forEach(el => {
+  el.addEventListener('click', (e) => {
+    if (e.target === el) el.classList.remove('open');
+  });
+});
+
+// Warn on close if dirty
+window.addEventListener('beforeunload', (e) => {
+  if (dirty) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// Tab key in textarea inserts spaces
+document.addEventListener('keydown', (e) => {
+  if (e.target.id === 'ed-doc-body' && e.key === 'Tab') {
+    e.preventDefault();
+    const ta = e.target;
+    const start = ta.selectionStart;
+    ta.value = ta.value.substring(0, start) + '  ' + ta.value.substring(ta.selectionEnd);
+    ta.selectionStart = ta.selectionEnd = start + 2;
+  }
+});
+</script>
+</body>
+</html>

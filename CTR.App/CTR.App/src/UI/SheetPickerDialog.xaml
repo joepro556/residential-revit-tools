@@ -1,0 +1,98 @@
+<Window x:Class="CTR.App.UI.SheetPickerDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Select Sheets"
+        Height="500" Width="460"
+        MinHeight="300" MinWidth="360"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="Padding"  Value="12,4" />
+            <Setter Property="Margin"   Value="6,0,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Prompt -->
+        <TextBlock x:Name="PromptText"
+                   Grid.Row="0"
+                   Text="Select sheets:"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,8" />
+
+        <!-- Filter -->
+        <Grid Grid.Row="1" Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0"
+                       Text="Filter:"
+                       VerticalAlignment="Center"
+                       Margin="0,0,6,0"/>
+            <TextBox   Grid.Column="1"
+                       x:Name="FilterBox"
+                       Height="24"
+                       VerticalContentAlignment="Center"
+                       TextChanged="FilterBox_TextChanged"/>
+        </Grid>
+
+        <!-- Select all / none -->
+        <StackPanel Grid.Row="2"
+                    Orientation="Horizontal"
+                    Margin="0,4,0,4">
+            <Button Content="Select All"  Width="90" Height="22"
+                    Margin="0,0,6,0"
+                    Click="SelectAll_Click"/>
+            <Button Content="Select None" Width="90" Height="22"
+                    Margin="0"
+                    Click="SelectNone_Click"/>
+            <TextBlock x:Name="CountText"
+                       VerticalAlignment="Center"
+                       Foreground="#666"
+                       FontSize="11"
+                       Margin="14,0,0,0"/>
+        </StackPanel>
+
+        <!-- List -->
+        <Border Grid.Row="3"
+                BorderBrush="#CCCCCC"
+                BorderThickness="1"
+                Background="White">
+            <ListBox x:Name="Items"
+                     BorderThickness="0"
+                     SelectionMode="Extended">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                  Content="{Binding Display}"
+                                  Margin="2,1"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="4"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,12,0,0">
+            <Button Content="OK"     IsDefault="True" Click="Ok_Click" />
+            <Button Content="Cancel" IsCancel="True"  Click="Cancel_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

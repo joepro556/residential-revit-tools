@@ -1,0 +1,76 @@
+<Window x:Class="CTR.App.UI.OptionSectionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Generate Option Section"
+        Width="420" SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="13"
+        Background="#F5F5F5">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="BorderColor"    Color="#D0D0D0"/>
+        <SolidColorBrush x:Key="MutedTextBrush" Color="#666666"/>
+
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="86"/>
+            <Setter Property="Padding"  Value="12,4"/>
+            <Setter Property="Margin"   Value="6,0,0,0"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- option name -->
+            <RowDefinition Height="Auto"/>  <!-- direction -->
+            <RowDefinition Height="Auto"/>  <!-- name -->
+            <RowDefinition Height="Auto"/>  <!-- margins -->
+            <RowDefinition Height="Auto"/>  <!-- buttons -->
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="Section view of option:" Foreground="{StaticResource MutedTextBrush}"/>
+            <TextBlock x:Name="OptionNameText" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <GroupBox Grid.Row="1" Header="View direction" Padding="8" Margin="0,0,0,10">
+            <UniformGrid Columns="2">
+                <RadioButton x:Name="DirNorth" Content="Looking North" Margin="2" IsChecked="True"
+                             ToolTip="Camera south of the option, looking north (shows the south face)."/>
+                <RadioButton x:Name="DirSouth" Content="Looking South" Margin="2"/>
+                <RadioButton x:Name="DirEast"  Content="Looking East"  Margin="2"/>
+                <RadioButton x:Name="DirWest"  Content="Looking West"  Margin="2"/>
+            </UniformGrid>
+        </GroupBox>
+
+        <Grid Grid.Row="2" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="View name" VerticalAlignment="Center"/>
+            <TextBox x:Name="ViewNameBox" Grid.Column="1" Padding="4,2"/>
+        </Grid>
+
+        <Grid Grid.Row="3" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110"/>
+                <ColumnDefinition Width="70"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="70"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Side margin (ft)" VerticalAlignment="Center"/>
+            <TextBox x:Name="MarginBox" Grid.Column="1" Text="2" Padding="4,2"/>
+            <TextBlock Grid.Column="2" Text="Depth padding (ft)" VerticalAlignment="Center"
+                       HorizontalAlignment="Right" Margin="0,0,8,0"/>
+            <TextBox x:Name="DepthBox" Grid.Column="3" Text="1" Padding="4,2"/>
+        </Grid>
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Create Section" IsDefault="True" Click="OnOk"/>
+            <Button Content="Cancel" IsCancel="True"/>
+        </StackPanel>
+    </Grid>
+</Window>

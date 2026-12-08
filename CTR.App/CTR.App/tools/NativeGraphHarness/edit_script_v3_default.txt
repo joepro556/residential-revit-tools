@@ -1,0 +1,12 @@
+# Format v3 on a registry WITHOUT a GraphLayout (default two-column layout).
+#   NativeGraphHarness.exe edit registry_v3_default.json edit_script_v3_default.txt out.json
+expect EXT-DECK role "drawing"
+expect STR-PLAN role "fixed"
+expect STR-ELEV role null
+expect-export Options/EXT-DECK/Role "Drawing"
+expect-export Options/STR-PLAN/Role "Fixed"
+expect-export Options/STR-ELEV/OptionValues/B_-_Farmhouse/DisplayName "The Farmhouse"
+expect-export Options/STR-ELEV/OptionValues/A_-_Craftsman/DisplayName null
+# EXT-DECK has no wires: every value is an (empty) drawing
+expect-export Options/EXT-DECK/OptionValues/16x20/Conditions []
+print STR-ELEV

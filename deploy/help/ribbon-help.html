@@ -1,0 +1,3565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CTR | Revit &mdash; Help Reference</title>
+<style>
+  :root {
+    --ribbon-bg: #2d2d30;
+    --ribbon-border: #4a4a4e;
+    --ribbon-hover: #094771;
+    --ribbon-active: #1177bb;
+    --panel-label: #999;
+    --btn-text: #ccc;
+    --btn-text-hover: #fff;
+    --tab-bg: #1e1e1e;
+    --tab-active: #2d2d30;
+    --tab-text: #999;
+    --tab-text-active: #fff;
+    --accent: #0078d4;
+    --accent-glow: rgba(0, 120, 212, 0.3);
+    --body-bg: #1a1a1d;
+    --text-primary: #e0e0e0;
+    --text-secondary: #999;
+    --separator: #4a4a4e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--body-bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+    overflow: hidden;
+  }
+
+  /* ─── Layout: full-height ribbon page ─── */
+  .page-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* ─── Header ─── */
+  .site-header {
+    background: linear-gradient(180deg, #0076bf 0%, #004672 100%);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding: 1.5rem 2rem 0.8rem;
+    flex-shrink: 0;
+    /* Logo left of the title block. NOTE: keep this header free of nested
+       <div> elements — the editor lifts it out by DOM node, but a stray div
+       is still the kind of thing that trips up the header regex fallbacks. */
+    display: flex; align-items: center; gap: 1.1rem;
+  }
+  .site-logo { height: 56px; width: auto; flex-shrink: 0; }
+  .site-header h1 { font-size: 1.4rem; font-weight: 700; color: #fff; margin-bottom: 0.2rem; }
+  .site-header h1 span { color: #222; }
+  .site-header p { font-size: 0.85rem; letter-spacing: 2px; transform: scaleY(0.75); color: var(--text-secondary); text-transform: uppercase; }
+  .breadcrumb { font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.6rem; }
+  .breadcrumb a { color: var(--accent); text-decoration: none; }
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  /* ─── Ribbon ─── */
+  .ribbon-container {
+    padding: 0.8rem 1.5rem 0;
+    flex-shrink: 0;
+  }
+
+  .ribbon-tabs {
+    display: flex; background: var(--tab-bg);
+    border-radius: 6px 6px 0 0; overflow: hidden;
+    border: 1px solid var(--ribbon-border); border-bottom: none;
+  }
+  .ribbon-tab {
+    padding: 0.5rem 1.2rem; font-size: 0.78rem; font-weight: 600;
+    color: var(--tab-text); cursor: pointer; border: none; background: transparent;
+    transition: all 0.2s; position: relative; letter-spacing: 0.02em; text-transform: uppercase;
+  }
+  .ribbon-tab:hover { color: var(--btn-text-hover); background: rgba(255,255,255,0.04); }
+  .ribbon-tab.active { color: var(--tab-text-active); background: var(--tab-active); }
+  .ribbon-tab.active::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px; background: var(--accent);
+  }
+
+  .ribbon-body {
+    background: var(--ribbon-bg); border: 1px solid var(--ribbon-border);
+    border-radius: 0 0 6px 6px; padding: 0.6rem 0.5rem; overflow-x: auto;
+  }
+  .ribbon-panels { display: flex; align-items: stretch; gap: 0; min-width: max-content; }
+
+  .ribbon-panel {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 0 0.6rem; position: relative;
+  }
+  .ribbon-panel:not(:last-child)::after {
+    content: ''; position: absolute; right: 0; top: 4px; bottom: 18px;
+    width: 1px; background: var(--separator);
+  }
+  .panel-buttons { display: flex; align-items: flex-start; gap: 0.05rem; flex: 1; }
+  .panel-label {
+    font-size: 0.65rem; color: var(--panel-label); text-transform: uppercase;
+    letter-spacing: 0.06em; margin-top: 0.3rem; text-align: center; white-space: nowrap;
+  }
+
+  /* Large Buttons */
+  .ribbon-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 0.2rem;
+    padding: 0.4rem 0.2rem 0.3rem; border: 1px solid transparent; border-radius: 4px;
+    background: transparent; color: var(--btn-text); cursor: pointer; text-decoration: none;
+    transition: all 0.15s; min-width: 46px; position: relative;
+  }
+  .ribbon-btn:hover {
+    background: var(--ribbon-hover); border-color: rgba(0,120,212,0.4);
+    color: var(--btn-text-hover); box-shadow: 0 0 12px var(--accent-glow);
+  }
+  .ribbon-btn.active-btn {
+    background: var(--ribbon-active); border-color: rgba(0,120,212,0.6);
+    color: #fff; box-shadow: 0 0 16px var(--accent-glow);
+  }
+  .ribbon-btn .icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+  .ribbon-btn .label {
+    font-size: 0.65rem; line-height: 1.2; text-align: center;
+    /* Revit wraps large-button text onto a second line (the "\n" in the C#
+       button text). Let it wrap here too rather than ellipsizing. */
+    white-space: normal; max-width: 84px;
+  }
+
+  .icon-img { width: 32px; height: 32px; object-fit: contain; }
+  .icon-img-sm { width: 16px; height: 16px; object-fit: contain; }
+  .icon-fallback {
+    width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.08); border-radius: 4px;
+    font-size: 1rem; font-weight: 600; color: var(--accent);
+  }
+  .icon-fallback-sm {
+    width: 16px; height: 16px; display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.08); border-radius: 2px;
+    font-size: 0.6rem; font-weight: 600; color: var(--accent);
+  }
+
+  .btn-stack { display: flex; flex-direction: column; gap: 1px; }
+  .ribbon-btn-sm {
+    display: flex; align-items: center; gap: 0.35rem;
+    padding: 0.15rem 0.4rem; border: 1px solid transparent; border-radius: 3px;
+    background: transparent; color: var(--btn-text); cursor: pointer; text-decoration: none;
+    transition: all 0.15s; white-space: nowrap; position: relative;
+  }
+  .ribbon-btn-sm:hover {
+    background: var(--ribbon-hover); border-color: rgba(0,120,212,0.4);
+    color: var(--btn-text-hover); box-shadow: 0 0 8px var(--accent-glow);
+  }
+  .ribbon-btn-sm.active-btn {
+    background: var(--ribbon-active); border-color: rgba(0,120,212,0.6);
+    color: #fff;
+  }
+  .ribbon-btn-sm .icon-sm { width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; }
+  .ribbon-btn-sm .label-sm { font-size: 0.7rem; line-height: 1.2; }
+
+  /* ─── Split buttons (Revit SplitButton) ───
+     The icon runs the primary command; the label+caret row below it opens the
+     dropdown listing every command in the group (primary included, as Revit
+     does). A .ribbon-split that also carries .ribbon-pulldown (+ a
+     data-pulldown-icon attribute) is a Revit PulldownButton instead: a fixed
+     face with its own icon and label, no primary — clicking anywhere on it
+     opens the dropdown. */
+  .ribbon-split { position: relative; display: flex; flex-direction: column; }
+  .ribbon-split .split-btn { min-width: 54px; }
+  .split-label-row {
+    display: flex; align-items: center; justify-content: center; gap: 0.2rem;
+    padding: 0 0.15rem; border-radius: 3px; max-width: 88px;
+  }
+  .split-label-row:hover { background: rgba(255,255,255,0.14); }
+  .split-caret {
+    width: 0; height: 0; flex-shrink: 0; margin-top: 1px;
+    border-left: 3.5px solid transparent; border-right: 3.5px solid transparent;
+    border-top: 4px solid currentColor; opacity: 0.85;
+  }
+  .ribbon-split.open .split-btn {
+    background: var(--ribbon-hover); border-color: rgba(0,120,212,0.4);
+    color: var(--btn-text-hover);
+  }
+  /* position:fixed, not absolute — .ribbon-body sets overflow-x:auto, which
+     makes it a clipping box on BOTH axes (overflow-y computes to auto), so an
+     absolutely-positioned menu gets chopped off at the ribbon's bottom edge.
+     A fixed element is positioned against the viewport and escapes that clip.
+     Coordinates are set in JS from the button's rect — see positionPopup(). */
+  .split-menu {
+    display: none; position: fixed; top: 0; left: 0; z-index: 150;
+    min-width: 172px; padding: 0.25rem;
+    background: #26262a; border: 1px solid var(--ribbon-border);
+    border-radius: 4px; box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+  }
+  .ribbon-split.open .split-menu { display: block; }
+  .split-item {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.35rem 0.5rem; border-radius: 3px; text-decoration: none;
+    color: var(--btn-text); font-size: 0.75rem; white-space: nowrap;
+  }
+  .split-item:hover { background: var(--ribbon-hover); color: var(--btn-text-hover); }
+  .split-item.active-btn { background: var(--ribbon-active); color: #fff; }
+  .split-item img { width: 16px; height: 16px; object-fit: contain; flex-shrink: 0; }
+
+  /* Panel separator (Revit panel.AddSeparator()) */
+  .panel-sep { width: 1px; align-self: stretch; margin: 2px 0.45rem; background: var(--separator); }
+
+  /* Slide-out (Revit panel.AddSlideOut()) — the panel label becomes a caret
+     that reveals the buttons registered after the slide-out call. */
+  .slideout-toggle {
+    display: flex; align-items: center; justify-content: center; gap: 0.3rem;
+    background: transparent; border: none; cursor: pointer; font: inherit;
+    font-size: 0.65rem; color: var(--panel-label); text-transform: uppercase;
+    letter-spacing: 0.06em; margin-top: 0.3rem; white-space: nowrap;
+  }
+  .slideout-toggle:hover { color: var(--btn-text-hover); }
+  .slideout-arrow {
+    width: 0; height: 0; flex-shrink: 0;
+    border-left: 3.5px solid transparent; border-right: 3.5px solid transparent;
+    border-top: 4px solid currentColor;
+  }
+  .panel-slideout {
+    display: none; position: fixed; top: 0; left: 0; z-index: 150;  /* see .split-menu */
+    padding: 0.5rem 0.6rem 0.35rem;
+    background: var(--ribbon-bg); border: 1px solid var(--ribbon-border);
+    border-radius: 4px; box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+  }
+  .ribbon-panel.open > .panel-slideout { display: block; }
+  .slideout-caption {
+    font-size: 0.6rem; color: var(--panel-label); text-align: center;
+    margin-top: 0.3rem; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+
+  /* Tooltips */
+  .ribbon-btn[data-tooltip]:hover::before,
+  .ribbon-btn-sm[data-tooltip]:hover::before {
+    content: attr(data-tooltip); position: absolute; bottom: calc(100% + 8px);
+    left: 50%; transform: translateX(-50%); background: #111; color: #fff;
+    font-size: 0.72rem; padding: 0.35rem 0.6rem; border-radius: 4px;
+    border: 1px solid var(--ribbon-border); white-space: nowrap; z-index: 200;
+    pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+
+  /* ─── Empty State ─── */
+  .empty-state {
+    flex: 1;
+    display: flex;
+	flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    opacity: 0.5;
+    padding: 2rem;
+    text-align: center;
+  }
+  /* Scales down on short viewports so the prompt text below it stays visible. */
+  .empty-logo { width: 320px; max-width: 55vw; max-height: 40vh; height: auto; }
+
+  /* ─── Flyout Overlay ─── */
+  .flyout-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 90;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s, visibility 0.3s;
+  }
+  .flyout-backdrop.open {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .flyout-panel {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 100;
+    max-height: 70vh;
+    min-height: 200px;
+    background: #fafbfc;
+    border-top: 3px solid var(--accent);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.35);
+    transform: translateY(100%);
+    transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .flyout-panel.open {
+    transform: translateY(0);
+  }
+
+  /* Flyout drag handle */
+  .flyout-handle {
+    width: 40px; height: 4px;
+    background: #c0c4cc;
+    border-radius: 2px;
+    margin: 10px auto 0;
+    flex-shrink: 0;
+  }
+
+  /* Flyout header — light theme */
+  .flyout-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.8rem 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  .flyout-header .doc-icon {
+    width: 40px; height: 40px; object-fit: contain; flex-shrink: 0;
+    background: #f0f4f8; border-radius: 8px; padding: 5px;
+  }
+  .flyout-header h2 {
+    font-size: 1.15rem; font-weight: 700; color: #1a1a2e;
+    margin-bottom: 0.1rem;
+  }
+  .flyout-header .doc-meta {
+    display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center;
+  }
+  .flyout-header .meta-badge {
+    font-size: 0.7rem; padding: 0.15rem 0.55rem; border-radius: 10px;
+    background: #f0f4f8; color: #555; border: 1px solid #e0e4ea;
+  }
+  .flyout-header .meta-badge.tab-badge {
+    color: var(--accent); border-color: rgba(0,120,212,0.2); background: rgba(0,120,212,0.06);
+  }
+  .flyout-header .meta-badge.ctx {
+    color: #b07800; border-color: rgba(176,120,0,0.2); background: rgba(176,120,0,0.06);
+  }
+  .flyout-header .help-ext-link {
+    font-size: 0.7rem; color: var(--accent); text-decoration: none;
+    padding: 0.15rem 0.55rem; border-radius: 10px;
+    border: 1px solid rgba(0,120,212,0.2); background: rgba(0,120,212,0.06);
+  }
+  .flyout-header .help-ext-link:hover { background: rgba(0,120,212,0.12); text-decoration: underline; }
+
+  .flyout-close {
+    margin-left: auto;
+    width: 32px; height: 32px;
+    border: none; background: #f0f2f5; border-radius: 8px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; color: #666; transition: all 0.15s; flex-shrink: 0;
+  }
+  .flyout-close:hover { background: #e4e6ea; color: #333; }
+
+  /* Flyout body — light theme, scrollable */
+  .flyout-body {
+    padding: 1.5rem 2rem 2rem;
+    overflow-y: auto;
+    flex: 1;
+    color: #333;
+    font-size: 0.92rem;
+    line-height: 1.75;
+  }
+
+  /* ─── Light-theme doc content styles ─── */
+  .flyout-body p {
+    margin-bottom: 0.7rem; color: #333;
+  }
+  .flyout-body p:last-child { margin-bottom: 0; }
+  .flyout-body code {
+    background: #f0f2f5; padding: 0.15rem 0.45rem;
+    border-radius: 4px; font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.84rem; color: #c7254e;
+  }
+  .flyout-body a { color: var(--accent); text-decoration: none; }
+  .flyout-body a:hover { text-decoration: underline; }
+  .flyout-body img {
+    max-width: 100%; border-radius: 8px; margin: 1rem 0;
+    border: 1px solid #e0e4ea; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .flyout-body h3 {
+    font-size: 1rem; font-weight: 700; color: #1a1a2e;
+    margin: 1.4rem 0 0.5rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid #eee;
+  }
+  .flyout-body h4 {
+    font-size: 0.88rem; font-weight: 600; color: #666;
+    margin: 1rem 0 0.3rem; text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .flyout-body ul, .flyout-body ol {
+    margin: 0.5rem 0 0.8rem 1.5rem; font-size: 0.9rem;
+  }
+  .flyout-body li { margin-bottom: 0.35rem; }
+  .flyout-body pre {
+    background: #1e1e2e; color: #e0e0e0;
+    border: 1px solid #ddd; border-radius: 8px;
+    padding: 1rem 1.2rem; overflow-x: auto;
+    font-family: 'Consolas', 'Courier New', monospace; font-size: 0.84rem;
+    margin: 1rem 0;
+  }
+  .flyout-body blockquote {
+    border-left: 3px solid var(--accent); padding: 0.6rem 1.2rem;
+    margin: 1rem 0; background: #f0f7ff;
+    border-radius: 0 6px 6px 0; font-size: 0.9rem; color: #444;
+  }
+  .flyout-body table {
+    width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem;
+  }
+  .flyout-body th {
+    text-align: left; padding: 0.6rem 0.8rem; background: #f5f7fa;
+    border-bottom: 2px solid #dde; color: #1a1a2e; font-weight: 600;
+  }
+  .flyout-body td {
+    padding: 0.5rem 0.8rem; border-bottom: 1px solid #eee;
+  }
+  .flyout-body tr:hover td { background: #fafbfc; }
+  .flyout-body .note {
+    background: #fef9ed; border: 1px solid #f0dca0;
+    border-radius: 8px; padding: 0.7rem 1.2rem; margin: 1rem 0;
+    font-size: 0.88rem; color: #7a5e00;
+  }
+  .flyout-body .warning {
+    background: #fef2f2; border: 1px solid #f5c6c6;
+    border-radius: 8px; padding: 0.7rem 1.2rem; margin: 1rem 0;
+    font-size: 0.88rem; color: #b91c1c;
+  }
+  .flyout-body .steps { counter-reset: step; list-style: none; margin-left: 0; padding-left: 0; }
+  .flyout-body .steps li {
+    counter-increment: step; padding-left: 2.2rem; position: relative; margin-bottom: 0.7rem;
+  }
+  .flyout-body .steps li::before {
+    content: counter(step); position: absolute; left: 0; top: 0.1rem;
+    width: 1.5rem; height: 1.5rem; background: var(--accent); color: #fff;
+    border-radius: 50%; font-size: 0.78rem; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .no-docs { color: #777 !important; font-style: italic; }
+
+  /* Flyout scrollbar (light) */
+  .flyout-body::-webkit-scrollbar { width: 6px; }
+  .flyout-body::-webkit-scrollbar-track { background: #f5f5f5; }
+  .flyout-body::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+  .flyout-body::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+  /* Ribbon scrollbar (dark) */
+  .ribbon-body::-webkit-scrollbar { height: 4px; }
+  .ribbon-body::-webkit-scrollbar-track { background: var(--ribbon-bg); }
+  .ribbon-body::-webkit-scrollbar-thumb { background: var(--ribbon-border); border-radius: 2px; }
+
+  @media (max-width: 768px) {
+    .ribbon-container { padding: 0.5rem; }
+    .flyout-panel { max-height: 80vh; }
+    .flyout-body { padding: 1rem; }
+  }
+  .flyout-body .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin: 1rem 0;
+  }
+  @media (max-width: 768px) {
+    .flyout-body .split { grid-template-columns: 1fr; }
+  }
+
+  /* ─── Doc Tabs (use inside flyout doc sections) ─── */
+  .doc-tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 2px solid #e5e7eb;
+    margin-bottom: 1.2rem;
+  }
+  .doc-tab {
+    padding: 0.5rem 1.1rem;
+    border: none;
+    background: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #888;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .doc-tab:hover { color: #555; }
+  .doc-tab.active { color: #0078d4; border-bottom-color: #0078d4; }
+  .doc-tab-content { display: none; }
+  .doc-tab-content.active { display: block; }
+</style>
+</head>
+<body>
+
+<div class="page-wrapper">
+
+  <div class="site-header">
+    <img src="img/help_logo.svg" alt="CT-R" class="site-logo">
+    <hgroup>
+		<h1><span>CTR | </span>Revit</h1>
+		<p id="tool-count">28 Tools | Developed In-House</p>
+    </hgroup>
+  </div>
+
+ <div class="ribbon-container">
+    <div class="ribbon-tabs">
+    <button class="ribbon-tab active" data-tab="ct-r">CT-R</button>
+    </div>
+  <div class="ribbon-body" id="tab-ct-r" style="display:block">
+    <div class="ribbon-panels">
+
+      <!-- ═══════ PANEL: Admin ═══════ -->
+      <div class="ribbon-panel">
+        <div class="panel-buttons">
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="settings" data-tooltip="Settings">
+            <span class="icon"><img src="icons/settings.png" alt="Settings" class="icon-img"></span>
+            <span class="label">Settings</span>
+          </a>
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="help" data-tooltip="Help">
+            <span class="icon"><img src="icons/help.png" alt="Help" class="icon-img"></span>
+            <span class="label">Help</span>
+          </a>
+        </div>
+        <div class="panel-label">Admin</div>
+      </div>
+
+      <!-- ═══════ PANEL: Project ═══════ -->
+      <div class="ribbon-panel has-slideout">
+        <div class="panel-buttons">
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="level-manager" data-tooltip="Level Manager">
+            <span class="icon"><img src="icons/level-manager.png" alt="Level Manager" class="icon-img"></span>
+            <span class="label">Level Manager</span>
+          </a>
+          <div class="btn-stack">
+            <a href="javascript:void(0)" class="ribbon-btn-sm" data-slug="font-match" data-tooltip="Text Updater">
+              <span class="icon-sm"><img src="icons/font-match.png" alt="Text Updater" class="icon-img-sm"></span>
+              <span class="label-sm">Text Updater</span>
+            </a>
+            <a href="javascript:void(0)" class="ribbon-btn-sm" data-slug="toggle-crop-box" data-tooltip="Crop Visibility">
+              <span class="icon-sm"><img src="icons/toggle-crop-box.png" alt="Crop Visibility" class="icon-img-sm"></span>
+              <span class="label-sm">Crop Visibility</span>
+            </a>
+            <a href="javascript:void(0)" class="ribbon-btn-sm" data-slug="copy-views2-sheet" data-tooltip="Copy Views">
+              <span class="icon-sm"><img src="icons/copy-views2-sheet.png" alt="Copy Views" class="icon-img-sm"></span>
+              <span class="label-sm">Copy Views</span>
+            </a>
+          </div>
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="smart-filter" data-tooltip="Smart Filter">
+            <span class="icon"><img src="icons/smart-filter.png" alt="Smart Filter" class="icon-img"></span>
+            <span class="label">Smart Filter</span>
+          </a>
+        </div>
+        <button class="panel-label slideout-toggle" aria-expanded="false">
+          Project<span class="slideout-arrow"></span>
+        </button>
+        <div class="panel-slideout">
+          <div class="panel-buttons">
+            <a href="javascript:void(0)" class="ribbon-btn" data-slug="worksets" data-tooltip="Create Worksets">
+              <span class="icon"><img src="icons/worksets.png" alt="Create Worksets" class="icon-img"></span>
+              <span class="label">Create Worksets</span>
+            </a>
+          </div>
+          <div class="slideout-caption">Slide-out</div>
+        </div>
+      </div>
+
+      <!-- ═══════ PANEL: Options ═══════ -->
+      <div class="ribbon-panel has-slideout">
+        <div class="panel-buttons">
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="logic-graph" data-tooltip="Logic Graph">
+            <span class="icon"><img src="icons/logic-graph.png" alt="Logic Graph" class="icon-img"></span>
+            <span class="label">Logic Graph</span>
+          </a>
+          <div class="ribbon-split" data-split="Schema">
+            <a href="javascript:void(0)" class="ribbon-btn split-btn" data-slug="schema-viewer" data-tooltip="Schema Viewer">
+              <span class="icon"><img src="icons/schema-viewer.png" alt="Schema Viewer" class="icon-img"></span>
+              <span class="split-label-row">
+                <span class="label">Schema Viewer</span>
+                <span class="split-caret"></span>
+              </span>
+            </a>
+            <div class="split-menu">
+              <a href="javascript:void(0)" class="split-item" data-slug="schema-viewer">
+                <img src="icons/schema-viewer.png" alt=""><span>Schema Viewer</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="purge-schema">
+                <img src="icons/purge-schema.png" alt=""><span>Purge Schema</span>
+              </a>
+            </div>
+          </div>
+          <div class="ribbon-split" data-split="Containers">
+            <a href="javascript:void(0)" class="ribbon-btn split-btn" data-slug="generate-containers" data-tooltip="Generate Containers">
+              <span class="icon"><img src="icons/generate-containers.png" alt="Generate Containers" class="icon-img"></span>
+              <span class="split-label-row">
+                <span class="label">Generate Containers</span>
+                <span class="split-caret"></span>
+              </span>
+            </a>
+            <div class="split-menu">
+              <a href="javascript:void(0)" class="split-item" data-slug="generate-containers">
+                <img src="icons/generate-containers.png" alt=""><span>Generate Containers</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="container-boxes">
+                <img src="icons/container-boxes.png" alt=""><span>Container Boxes</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="sync-containers">
+                <img src="icons/sync-containers.png" alt=""><span>Sync Containers</span>
+              </a>
+            </div>
+          </div>
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="options-browser" data-tooltip="Option Browser (toggle dock)">
+            <span class="icon"><img src="icons/options-browser.png" alt="Option Browser" class="icon-img"></span>
+            <span class="label">Option Browser</span>
+          </a>
+          <div class="ribbon-split" data-split="Container Tools">
+            <a href="javascript:void(0)" class="ribbon-btn split-btn" data-slug="assign-option" data-tooltip="Assign Option">
+              <span class="icon"><img src="icons/assign-option.png" alt="Assign Option" class="icon-img"></span>
+              <span class="split-label-row">
+                <span class="label">Assign Option</span>
+                <span class="split-caret"></span>
+              </span>
+            </a>
+            <div class="split-menu">
+              <a href="javascript:void(0)" class="split-item" data-slug="assign-option">
+                <img src="icons/assign-option.png" alt=""><span>Assign Option</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="assign-all">
+                <img src="icons/assign-all.png" alt=""><span>Assign All</span>
+              </a>
+            </div>
+          </div>
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="option-solver" data-tooltip="Option Solver">
+            <span class="icon"><img src="icons/option-solver.png" alt="Option Solver" class="icon-img"></span>
+            <span class="label">Option Solver</span>
+          </a>
+        </div>
+        <button class="panel-label slideout-toggle" aria-expanded="false">
+          Options<span class="slideout-arrow"></span>
+        </button>
+        <div class="panel-slideout">
+          <div class="panel-buttons">
+            <a href="javascript:void(0)" class="ribbon-btn" data-slug="wall-type-mapper" data-tooltip="Wall Type Mapper">
+              <span class="icon"><img src="icons/wall-type-mapper.png" alt="Wall Type Mapper" class="icon-img"></span>
+              <span class="label">Wall Type Mapper</span>
+            </a>
+          </div>
+          <div class="slideout-caption">Slide-out</div>
+        </div>
+      </div>
+
+      <!-- ═══════ PANEL: Content ═══════ -->
+      <div class="ribbon-panel">
+        <div class="panel-buttons">
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="open-family-browser" data-tooltip="Content Browser (toggle dock — Families tab)">
+            <span class="icon"><img src="icons/family-browser.png" alt="Content Browser" class="icon-img"></span>
+            <span class="label">Content Browser</span>
+          </a>
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="family-templates" data-tooltip="Family Templates (toggle dock — Templates tab)">
+            <span class="icon"><img src="icons/family-templates.png" alt="Family Templates" class="icon-img"></span>
+            <span class="label">Family Templates</span>
+          </a>
+          <div class="ribbon-split" data-split="ACA Import">
+            <a href="javascript:void(0)" class="ribbon-btn split-btn" data-slug="aca-import" data-tooltip="ACA Import">
+              <span class="icon"><img src="icons/cad2revit.png" alt="ACA Import" class="icon-img"></span>
+              <span class="split-label-row">
+                <span class="label">ACA Import</span>
+                <span class="split-caret"></span>
+              </span>
+            </a>
+            <div class="split-menu">
+              <a href="javascript:void(0)" class="split-item" data-slug="aca-import">
+                <img src="icons/cad2revit.png" alt=""><span>ACA Import</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="map-editor">
+                <img src="icons/map-editor.png" alt=""><span>Map Editor</span>
+              </a>
+            </div>
+          </div>
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="cab-spec" data-tooltip="CabSpec">
+            <span class="icon"><img src="icons/cab-spec.png" alt="CabSpec" class="icon-img"></span>
+            <span class="label">CabSpec</span>
+          </a>
+          <div class="panel-sep"></div>
+          <div class="ribbon-split" data-split="Pipe Systems">
+            <a href="javascript:void(0)" class="ribbon-btn split-btn" data-slug="pipe-systems" data-tooltip="Pipe Systems">
+              <span class="icon"><img src="icons/pipe-systems.png" alt="Pipe Systems" class="icon-img"></span>
+              <span class="split-label-row">
+                <span class="label">Pipe Systems</span>
+                <span class="split-caret"></span>
+              </span>
+            </a>
+            <div class="split-menu">
+              <a href="javascript:void(0)" class="split-item" data-slug="pipe-systems">
+                <img src="icons/pipe-systems.png" alt=""><span>Pipe Systems</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="pipe-run-calc">
+                <img src="icons/pipe-run-calc.png" alt=""><span>Calc Runs</span>
+              </a>
+            </div>
+          </div>
+          <div class="ribbon-split" data-split="3D Wiring">
+            <a href="javascript:void(0)" class="ribbon-btn split-btn" data-slug="wiring-3d" data-tooltip="3D Wiring">
+              <span class="icon"><img src="icons/wiring-3d.png" alt="3D Wiring" class="icon-img"></span>
+              <span class="split-label-row">
+                <span class="label">3D Wiring</span>
+                <span class="split-caret"></span>
+              </span>
+            </a>
+            <div class="split-menu">
+              <a href="javascript:void(0)" class="split-item" data-slug="wiring-3d">
+                <img src="icons/wiring-3d.png" alt=""><span>3D Wiring</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="draw-wiring">
+                <img src="icons/draw-wiring.png" alt=""><span>Draw from Lines</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="circuit-report">
+                <img src="icons/circuit-report.png" alt=""><span>Circuit Report</span>
+              </a>
+            </div>
+          </div>
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="flex-duct-skin" data-tooltip="Flex Duct Skin">
+            <span class="icon"><img src="icons/flex-duct-skin.png" alt="Flex Duct Skin" class="icon-img"></span>
+            <span class="label">Flex Duct Skin</span>
+          </a>
+        </div>
+        <div class="panel-label">Content</div>
+      </div>
+
+      <!-- ═══════ PANEL: Edit ═══════ -->
+      <div class="ribbon-panel">
+        <div class="panel-buttons">
+          <div class="ribbon-split" data-split="Facade Join">
+            <a href="javascript:void(0)" class="ribbon-btn split-btn" data-slug="facade-join" data-tooltip="Facade Join">
+              <span class="icon"><img src="icons/facade-join.png" alt="Facade Join" class="icon-img"></span>
+              <span class="split-label-row">
+                <span class="label">Facade Join</span>
+                <span class="split-caret"></span>
+              </span>
+            </a>
+            <div class="split-menu">
+              <a href="javascript:void(0)" class="split-item" data-slug="facade-join">
+                <img src="icons/facade-join.png" alt=""><span>Facade Join</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="bake-openings">
+                <img src="icons/bake-openings.png" alt=""><span>Bake Openings</span>
+              </a>
+            </div>
+          </div>
+          <div class="ribbon-split" data-split="Manual Trim">
+            <a href="javascript:void(0)" class="ribbon-btn split-btn" data-slug="manual-trim" data-tooltip="Manual Trim">
+              <span class="icon"><img src="icons/manual-trim.png" alt="Manual Trim" class="icon-img"></span>
+              <span class="split-label-row">
+                <span class="label">Manual Trim</span>
+                <span class="split-caret"></span>
+              </span>
+            </a>
+            <div class="split-menu">
+              <a href="javascript:void(0)" class="split-item" data-slug="manual-trim">
+                <img src="icons/manual-trim.png" alt=""><span>Manual Trim</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="wall-sweep">
+                <img src="icons/wall-sweep.png" alt=""><span>Wall Sweep</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="auto-trim">
+                <img src="icons/auto-trim.png" alt=""><span>Auto Trim</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="edge-trim">
+                <img src="icons/edge-trim.png" alt=""><span>Edge Trim</span>
+              </a>
+            </div>
+          </div>
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="swap-family" data-tooltip="Swap Family">
+            <span class="icon"><img src="icons/swap-family.png" alt="Swap Family" class="icon-img"></span>
+            <span class="label">Swap Family</span>
+          </a>
+        </div>
+        <div class="panel-label">Edit</div>
+      </div>
+
+      <!-- ═══════ PANEL: Layout ═══════ -->
+      <div class="ribbon-panel">
+        <div class="panel-buttons">
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="auto-dimensions" data-tooltip="Auto Dimensions">
+            <span class="icon"><img src="icons/auto-dimensions.png" alt="Auto Dimensions" class="icon-img"></span>
+            <span class="label">Auto Dimensions</span>
+          </a>
+          <div class="btn-stack">
+            <a href="javascript:void(0)" class="ribbon-btn-sm" data-slug="keynotes" data-tooltip="Keynotes">
+              <span class="icon-sm"><img src="icons/keynotes.png" alt="Keynotes" class="icon-img-sm"></span>
+              <span class="label-sm">Keynotes</span>
+            </a>
+            <a href="javascript:void(0)" class="ribbon-btn-sm" data-slug="keynote-editor" data-tooltip="Keynote Editor">
+              <span class="icon-sm"><img src="icons/keynote-editor.png" alt="Keynote Editor" class="icon-img-sm"></span>
+              <span class="label-sm">Keynote Editor</span>
+            </a>
+            <a href="javascript:void(0)" class="ribbon-btn-sm" data-slug="keynote-schedules" data-tooltip="Keynote Schedules">
+              <span class="icon-sm"><img src="icons/keynote-schedules.png" alt="Keynote Schedules" class="icon-img-sm"></span>
+              <span class="label-sm">Keynote Schedules</span>
+            </a>
+          </div>
+          <div class="ribbon-split" data-split="Base House">
+            <a href="javascript:void(0)" class="ribbon-btn split-btn" data-slug="base-house" data-tooltip="Base House">
+              <span class="icon"><img src="icons/base-house.png" alt="Base House" class="icon-img"></span>
+              <span class="split-label-row">
+                <span class="label">Base House</span>
+                <span class="split-caret"></span>
+              </span>
+            </a>
+            <div class="split-menu">
+              <a href="javascript:void(0)" class="split-item" data-slug="base-house">
+                <img src="icons/base-house.png" alt=""><span>Base House</span>
+              </a>
+              <a href="javascript:void(0)" class="split-item" data-slug="option-3d-views">
+                <img src="icons/option-3d-views.png" alt=""><span>Option 3D Views</span>
+              </a>
+            </div>
+          </div>
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="align-viewports" data-tooltip="Align Viewports">
+            <span class="icon"><img src="icons/align-viewports.png" alt="Align Viewports" class="icon-img"></span>
+            <span class="label">Align Viewports</span>
+          </a>
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="drawing-package" data-tooltip="Drawing Package">
+            <span class="icon"><img src="icons/drawing-package.png" alt="Drawing Package" class="icon-img"></span>
+            <span class="label">Drawing Package</span>
+          </a>
+        </div>
+        <div class="panel-label">Layout</div>
+      </div>
+
+      <!-- MANAGE PANEL -->
+      <div class="ribbon-panel">
+        <div class="panel-buttons">
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="parameter-copy" data-tooltip="Parameter Copy">
+            <span class="icon"><img src="icons/parameter-copy.png" alt="Parameter Copy" class="icon-img"></span>
+            <span class="label">Parameter Copy</span>
+          </a>
+          <a href="javascript:void(0)" class="ribbon-btn" data-slug="family-check" data-tooltip="Family Check">
+            <span class="icon"><img src="icons/family-check.png" alt="Family Check" class="icon-img"></span>
+            <span class="label">Family Check</span>
+          </a>
+        </div>
+        <div class="panel-label">Manage</div>
+      </div>
+
+    </div>
+  </div>
+  </div>
+
+  <div class="empty-state" id="empty-state">
+  	<img src="img/help_background.svg" alt="CT-R" class="empty-logo">
+	<br/>
+	<br/>
+    <p>Select a tool from the ribbon above to view its documentation</p>
+  </div>
+
+</div>
+
+<!-- Flyout backdrop -->
+<div class="flyout-backdrop" id="flyout-backdrop"></div>
+
+<!-- Flyout panel -->
+<div class="flyout-panel" id="flyout-panel">
+  <div class="flyout-header" id="flyout-header">
+    <!-- Populated dynamically -->
+  </div>
+  <div class="flyout-body" id="flyout-body">
+    <!-- Populated dynamically -->
+  </div>
+</div>
+
+<!-- Hidden doc sections (data store) -->
+<div style="display:none" id="doc-store">
+  <!--
+  ╔══════════════════════════════════════════════════════════════╗
+  ║  HTML QUICK REFERENCE — use these inside doc-body divs       ║
+  ╠══════════════════════════════════════════════════════════════╣
+  ║                                                              ║
+  ║  TEXT:                                                       ║
+  ║    <p>Paragraph text</p>                                     ║
+  ║    <h3>Subheading</h3>                                       ║
+  ║    <h4>Small Heading</h4>                                    ║
+  ║    <strong>Bold</strong>  <em>Italic</em>  <code>Code</code> ║
+  ║                                                              ║
+  ║  LINKS:                                                      ║
+  ║    <a href="https://..." target="_blank">Link Text</a>       ║
+  ║                                                              ║
+  ║  IMAGES:                                                     ║
+  ║    <img src="images/screenshot.png" alt="description">       ║
+  ║                                                              ║
+  ║  LISTS:                                                      ║
+  ║    <ul><li>Bullet item</li></ul>                             ║
+  ║    <ol><li>Numbered item</li></ol>                           ║
+  ║    <ol class="steps"><li>Styled step</li></ol>               ║
+  ║                                                              ║
+  ║  CALLOUTS:                                                   ║
+  ║    <div class="note">Tip or note text</div>                  ║
+  ║    <div class="warning">Warning text</div>                   ║
+  ║    <blockquote>Quoted or highlighted info</blockquote>       ║
+  ║                                                              ║
+  ║  CODE BLOCK:                                                 ║
+  ║    <pre>multi-line code here</pre>                           ║
+  ║                                                              ║
+  ║  TABLE:                                                      ║
+  ║    <table>                                                   ║
+  ║      <tr><th>Header</th><th>Header</th></tr>                 ║
+  ║      <tr><td>Cell</td><td>Cell</td></tr>                   	 ║
+  ║    </table>                                                  ║
+  ║                                                              ║
+  ╚══════════════════════════════════════════════════════════════╝
+  -->
+
+    <!-- ═══════ TOOL: Open ACC ═══════ -->
+    <div id="doc-open-acc">
+      <div class="doc-header-data">
+        <img src="icons/open-acc.png" alt="" class="doc-icon">
+        <div>
+          <h2>Open ACC</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Project</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: open-acc — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">This tool will open the Autodesk Construction Cloud website in the default web browser.</p>
+        <!-- EDIT END: open-acc -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Explore Project ═══════ -->
+    <div id="doc-explore-project">
+      <div class="doc-header-data">
+        <img src="icons/explore-project.png" alt="" class="doc-icon">
+        <div>
+          <h2>Explore Project</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Project</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: explore-project — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">This tool will open Windows Explorer to the active projects directory. Only for projects saved locally.</p>
+        <!-- EDIT END: explore-project -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Clean Up IFC ═══════ -->
+    <div id="doc-clean-up-ifc">
+      <div class="doc-header-data">
+        <img src="icons/clean-up-ifc.png" alt="" class="doc-icon">
+        <div>
+          <h2>Clean Up IFC</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Project</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: clean-up-ifc — Add your HTML documentation below -->
+		<h3>Description</h3>
+			<p class="no-docs">This tool is used to clean up leftover data after inserting and binding an IFC model into a project.</p>
+			<br>
+		<h3>Steps</h3>
+			<ol>
+				<li>Run the script</li>
+				<li>A dialog box will open showing what was cleaned up (deleted) in the model</li>
+			</ol>
+        <!-- EDIT END: clean-up-ifc -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Clear Data ═══════ -->
+    <div id="doc-clear-data">
+      <div class="doc-header-data">
+        <img src="icons/clear-data.png" alt="" class="doc-icon">
+        <div>
+          <h2>Clear Data</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Project</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: clear-data — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Clears the values of a selected project parameter across all elements in the model. For string parameters, values are set to empty. For non-string parameters, the tool will attempt to remove and recreate the parameter from the shared parameter file.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>A dialog will appear listing all project parameters in the model</li>
+			<li>Select the parameter you want to clear and click OK</li>
+			<li>The script will clear the selected parameter's value on all applicable elements and display a summary when complete</li>
+		</ol>
+		<div class="warning">This action cannot be undone easily. Make sure you have selected the correct parameter before proceeding.</div>
+        <!-- EDIT END: clear-data -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Import BOM ═══════ -->
+    <div id="doc-import-bom">
+      <div class="doc-header-data">
+        <img src="icons/import-bom.png" alt="" class="doc-icon">
+        <div>
+          <h2>Import BOM</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Project</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: import-bom — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Imports BOM (Bill of Materials) schedules into the active project from a bundled template file. The script copies all schedules whose names begin with <code>BOM_</code> from the template into the current project.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>The tool will automatically open the bundled template file and copy all <code>BOM_</code> prefixed schedules into your active project</li>
+			<li>A summary dialog will appear showing how many schedules were successfully copied</li>
+		</ol>
+		<div class="note">If the template file is not found the script will display an error with the expected file location.</div>
+        <!-- EDIT END: import-bom -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Export BOM ═══════ -->
+    <div id="doc-export-bom">
+      <div class="doc-header-data">
+        <img src="icons/export-bom.png" alt="" class="doc-icon">
+        <div>
+          <h2>Export BOM</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Project</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: export-bom — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Exports BOM (Bill of Materials) data from Revit schedules to XML files compatible with external estimating software. The tool reads all schedules in the project whose names begin with <code>BOM_</code> and exports them as structured XML.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>Select an output folder where the XML files will be saved</li>
+			<li>The tool will process each <code>BOM_</code> schedule and generate an XML file for each one</li>
+			<li>A summary dialog will show what was exported and any schedules that were skipped</li>
+		</ol>
+		<h3>Supported Schedule Types</h3>
+		<ul>
+			<li><strong>BOM_Pipe...</strong> — Exports as Pipe elements (lengths, sizes, codes)</li>
+			<li><strong>BOM_Pipe Fitting...</strong> — Exports as Pipe Fitting elements</li>
+			<li><strong>BOM_Block...</strong> or <strong>BOM_Fixture...</strong> — Exports as Block elements</li>
+		</ul>
+		<div class="note">Schedule column headers are auto-mapped using aliases. Columns that can't be matched will export as empty but will not prevent the export.</div>
+        <!-- EDIT END: export-bom -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Font Match ═══════ -->
+    <div id="doc-font-match">
+      <div class="doc-header-data">
+        <img src="icons/font-match.png" alt="" class="doc-icon">
+        <div>
+          <h2>Font Match</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Project</span>
+
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">        <!-- EDIT START: font-match — Add your HTML documentation below -->
+        <h3>Description</h3>
+		<p class="no-docs">This tool is used to update the font styles throughout a project and it's loaded annotation families to a single font type and color.</p>
+			<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>A dialog box will open showing you the fonts installed on your system for selection<br>
+				<img src="img/font-match-ui-1.png" alt="Font Match Dialog 1">
+			</li>
+			<li>Next a prompt will ask you if you want to change the font color, if yes a color dialog will open</li>
+			<li>Another prompt will open next asking if you want to include the annotation families this process</li>
+				<br>
+					<div class="warning">Including families will extend the processing time for this script. It will open each family, change it's font to match your selections, then load and close the family without saving the changes so they only appear in your current project.</div>
+				<br>
+				<br>
+			<li>Now the script will run, processing all annotations and will provide a summary when complete<br>
+				<img src="img/font-match-done.png" alt="Font Match Summary">
+			</li>
+		</ol>
+        <!-- EDIT END: font-match -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Level Manager ═══════ -->
+    <div id="doc-level-manager">
+      <div class="doc-header-data">
+        <img src="icons/level-manager.png" alt="" class="doc-icon">
+        <div>
+          <h2>Level Manager</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Project</span>
+
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">        <!-- EDIT START: level-manager — Add your HTML documentation below -->
+<div class="split">
+  <div>		
+  <h3>Description</h3>
+     <p class="no-docs">Provides a User Interface for generating levels in Revit as well as setting the View Ranges and Generating Plan Views.</p> 
+  <h3>Steps</h3>
+      <ol>
+        <li>Run the script</li>
+        <li>On the dialog box that opens you will see the following:</li>
+         <ul>
+           <li>Left Sidebar</li>
+             <ul>
+               <li>Shows the existing levels in the active project</li>
+               <li>Below that are the buttons to generate a new level either above or below the currently selected level (defaults to 1-foot in either direction)</li>
+               <li>At the bottom is the delete button for removing selected levels from a project - USE WITH CAUTION!!</li>
+            </ul>
+           <li>Main Section</li>
+           <ul>
+             <li>Contains the various settings for the selected level</li>
+             <li>Level Properties is where the elevation properties of the selected level are set</li>
+             <li>View Range is where the view range of the default Arch view can be setup</li>
+             <li>Plan View section is for generating a new Arch Plan View with the above settings</li>
+          </ul>
+        </ul>
+      </ol>
+    </div>
+  <div>
+    <p><img src="img/level-manager.png" alt="Level Manager"></p>
+  </div>
+</div>
+
+      
+        <!-- EDIT END: level-manager -->
+
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Create Solved ═══════ -->
+    <div id="doc-create-solved">
+      <div class="doc-header-data">
+        <img src="icons/create-solved.png" alt="" class="doc-icon">
+        <div>
+          <h2>Create Solved</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Options</span>            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: create-solved — Add your HTML documentation below -->
+        <p class="no-docs">SaveAs a copy of the current project with "_SOLVED" appended to the filename for Option Solving</p>
+        <h3>Description</h3>
+          <ol>
+            <li>Run the tool</li>
+            <li>Prompts for a save location and filename, then uses SaveAs to duplicate the current project</li>
+            <li>This step allows for Option Solving without overwriting the master project file</li>
+          </ol>
+        <!-- EDIT END: create-solved -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Option Solver ═══════ -->
+    <div id="doc-option-solver">
+      <div class="doc-header-data">
+        <img src="icons/option-solver.png" alt="" class="doc-icon">
+        <div>
+          <h2>Option Solver</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Options</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: option-solver — Add your HTML documentation below -->
+		<h3>Description</h3>
+      <p class="no-docs">This tool is used to provide a means of choosing Options to Solve for a lot-specific house using pre-modeled elements.</p>
+		  <div class="warning">This tool requires a project to have been setup for Option Solving prior to it's use. See additional tools under the Options Panel for more information.</div>
+		<h3>Steps</h3>
+      <ol>
+			  <li>Running the tool will open the Option Solving dialog<br>
+			    <img src="img/option-solving-ui.png" alt="Option Solving UI"></li>
+			  <li>Select the Options Values needed.</li>
+				<div class="note">The Solver may have some choices disabled, this is due to Logic built into them. See <a href="javascript:void(0)" onclick="openFlyout('logic-graph')">Logic Graph</a> for more information.</div>
+			  <li>Then you can do one of three things with the selections made.</li>
+				  <ol>
+					  <li>Validate the choices to ensure compliance with the logic and all options chosen are available for solving</li>
+					  <li>Preview what the current selections will look like once solved</li>
+					  <li>Solve the model with the current selections</li>
+				  </ol>
+			  <li>When a Solve is performed the model will be required to be Saved As a different file so as to preserve the Master Project file. This is done because all options that were not chosen are deleted from the model when Solving.</li>
+		  </ol>
+		  <div class="warning">It is required to run the <a href="javascript:void(0)" onclick="openFlyout('create-solved')">Create Solved</a> tool prior to performing a Solve in-order to preserve the Master Project file.</div>
+     <!-- EDIT END: option-solver -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Logic Graph ═══════ -->
+    <div id="doc-logic-graph">
+      <div class="doc-header-data">
+        <img src="icons/logic-graph.png" alt="" class="doc-icon">
+        <div>
+          <h2>Logic Graph</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Options</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: logic-graph — Add your HTML documentation below -->
+        <div class="doc-tabs">
+          <button class="doc-tab active" data-target="lg-tab1">Logic Graph</button>
+          <button class="doc-tab" data-target="lg-tab2">Logic Tree</button>          
+          <button class="doc-tab" data-target="lg-tab3">Database Manager</button>
+          <button class="doc-tab" data-target="lg-tab4">Action Builder</button>
+        </div>
+        <div class="doc-tab-content active" id="lg-tab1">
+          <div class="split">
+            <div>
+              <h3>Description</h3>
+          <p class="no-docs">This tool is used to visually create and manage the Options and Logic for a project.</p>
+          <div class="note">Tick <strong>No Container</strong> in a node's Edit dialog when an option needs no modelled geometry of its own (for example one handled entirely by recorded actions or wall-type mapping). Generate Containers skips that node, Assign Option doesn't list it, and the Option Solver moves nothing for its values while still applying their actions and wall-type mappings. The node shows a <strong>NO CTR</strong> badge.<p></p></div>
+          <div class="note">Each node also has a <strong>Role</strong> (Edit flyout): <strong>Choice</strong> (the default — the values are what a buyer picks), <strong>Drawing</strong> (a drawing variant that is never picked: each value is placed by the Option Solver when every value wired into it is selected — e.g. the 4 ft garage extension at elevation G gets one wire from <em>Elevation G</em> and one from <em>3-Car w/ 4 ft Garage Extension</em>; add a second input port to the value for the second wire. Port numbers also carry through a Choice value: wire Elevation F into input port 1 of <em>3-Car</em> and output port 1 of <em>3-Car</em> into the elevation-F garage drawing, and that drawing needs 3-Car <em>and</em> Elevation F. Whole-node wires are hierarchy and don't count) or <strong>Fixed</strong> (always selected, e.g. a plan LOCATION; anything that depends on it is always available). The node shows a <strong>DRAWING</strong> or <strong>FIXED</strong> badge. Each value can also carry a <strong>Display name</strong> (the buyer-facing card name); <em>☰ → Import display names from CSV…</em> fills them from a Chorus options-and-choices export.<p></p></div>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: center;">
+              <img src="img/logic-graph.png" alt="Logic Graph">
+            </div>
+          </div>
+        </div>
+        <div class="doc-tab-content" id="lg-tab2">
+          <div class="split">
+            <div>
+              <h3>Description</h3>
+          <p class="no-docs">This tool is used to visually create and manage the Options and Logic for a project in a Tree View format.</p>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: center;">
+              <img src="img/tree-view.png" alt="Tree View">
+            </div>
+          </div>
+        </div>
+        <div class="doc-tab-content" id="lg-tab3">
+          <div class="split">
+            <div>
+              <h3>Description</h3>
+          <p class="no-docs">This tool is used to configure the connection to an external database as well as the internal schema.</p>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: center;">
+              <img src="img/database-manager.png" alt="Database Manager">
+            </div>
+          </div>
+        </div>
+        <div class="doc-tab-content" id="lg-tab4">
+          <div class="split">
+            <div>
+              <h3>Description</h3>
+          <p class="no-docs">This tab is used to record minor changes that occur for particular options.</p>
+            <div class="note">Use this function for minor changes ONLY that do not require extensive modeling to occur.  For major changes, utilize the standard Container tools.<p></p>
+            </div>
+          </div>
+            <div style="display: flex; align-items: center; justify-content: center;">
+              <img src="img/action-builder.png" alt="Action Builder">
+            </div>
+          </div>
+        </div>
+        <!-- EDIT END: logic-graph -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Generate Containers ═══════ -->
+    <div id="doc-generate-containers">
+      <div class="doc-header-data">
+        <img src="icons/generate-containers.png" alt="" class="doc-icon">
+        <div>
+          <h2>Generate Containers</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Options</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: generate-containers — Add your HTML documentation below -->
+         <h3>Description</h3>
+        <p class="no-docs">Generates "Container" elements for modeling Options inside the active project's schema based on <a href="javascript:void(0)" onclick="openFlyout('logic-graph')">Logic Graph</a> data.</p>
+        <h3>Steps</h3>
+        <ol>
+          <li>Create or import the option definitions using the <a href="javascript:void(0)" onclick="openFlyout('logic-graph')">Logic Graph</a> tools</li>
+          <li>Open a plan view showing the overall house and set it's crop boundary so the entire house is visible within the view, plus a little extra</li>
+          <li>Run the Generate Containers tool</li>
+          <li>The script will open a notification dialog stating how many options it is about to generate and the size of each container<br>
+          <img src="img/container-dialog.png" alt="Generate Containers Dialog"></li>
+          <li>Once confirmed, the script will generate the container views with the prefix "_Opt" as well as create the schema data inside the active project's internal database (extensible storage)</li>
+          <li>Options marked <strong>No Container</strong> in the Logic Graph are skipped and listed in the results dialog. A container generated before the flag was set is left in place (it may hold groups) and reported — delete it by hand if it is no longer needed.</li>
+          <li>Each new container view will also receive four un‑numbered grid lines at its boundary to provide convenient reference geometry for dimensions and annotations.</li>
+          <li>This behaviour can be toggled in the CTR Settings dialog (Tools&nbsp;→&nbsp;Settings&nbsp;→&nbsp;Container&nbsp;Tools).</li>
+        </ol>
+        <div class="note">The Containers are generated based on the relative locations of the Nodes in the Logic Graph.  So ensure the layout makes sense in the <a href="javascript:void(0)" onclick="openFlyout('logic-graph')">Logic Graph</a> prior to running this script.</div>
+        <!-- EDIT END: generate-containers -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Container Boxes ═══════ -->
+    <div id="doc-container-boxes">
+      <div class="doc-header-data">
+        <img src="icons/container-boxes.png" alt="" class="doc-icon">
+        <div>
+          <h2>Container Boxes</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Options</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: container-boxes — Add your HTML documentation below -->
+		<div>
+			<h3>Description</h3>
+				<p class="no-docs">Add Container Boxes to any floorplan view representing the locations of containers stored within the active project.</p>
+				<br>
+			<h3>Functions</h3>
+				<ul>
+					<li>Open any floorplan view</li>
+					<li>Run the tool</li>
+					<li>Container boxes will be generated in the active view from the current schema</li>
+				</ul>
+				<div class="note">With the model-based OptBox family (Generic Model) there is exactly one box per container in the whole model. Move or resize a box with Revit's own tools and its container record follows automatically, carrying the groups inside it and re-cropping the OPT_ view. The Core box is pinned. See <a href="javascript:void(0)" onclick="openFlyout('sync-containers')">Sync Containers</a>.</div>
+			<!-- EDIT END: container-boxes -->
+		  </div>
+
+
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Sync Containers ═══════ -->
+    <div id="doc-sync-containers">
+      <div class="doc-header-data">
+        <img src="icons/sync-containers.png" alt="" class="doc-icon">
+        <div>
+          <h2>Sync Containers</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Options</span>
+
+          </div>
+        </div>
+
+
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: sync-containers — Add your HTML documentation below -->
+		<div>
+			<h3>Description</h3>
+				<p class="no-docs">Updates the stored container records from the OptBox elements in the model, so a container layout re-organised by hand stays in step with the Solver, Assign Option and Drawing Package.</p>
+				<br>
+			<h3>How container tracking works</h3>
+				<ul>
+					<li>Each container is represented by ONE OptBox element (Generic Model family) stamped with the container's value code.</li>
+					<li>Move or resize a box with Revit's Move / Properties tools: the record, the groups that were inside the old rectangle, and the OPT_ view crop follow in the same step (one Undo reverts everything).</li>
+					<li>Groups you moved together with the box are left alone; only groups left behind are carried along. Un-grouped elements are never moved.</li>
+					<li>The Core box is pinned. If it is moved anyway it is snapped back to the stored Core position.</li>
+				</ul>
+			<h3>When to run this tool</h3>
+				<ul>
+					<li>The model was edited on a machine without CT | Revit, or you declined the "CT | Revit Container Tracker" updater when the model opened.</li>
+					<li><a href="javascript:void(0)" onclick="openFlyout('generate-containers')">Generate Containers</a> reports moved boxes.</li>
+					<li>You want a report of containers that have no OptBox element (run <a href="javascript:void(0)" onclick="openFlyout('container-boxes')">Container Boxes</a> to place them).</li>
+					<li>You RENAMED an option in the Logic Graph and its values lost their containers ("empty" or "no ctr" badges).</li>
+				</ul>
+			<h3>Renamed options</h3>
+				<p>Renaming an option leaves its old container record behind, still holding the groups, OptBoxes and OPT_ view, while Generate Containers makes a new, empty record for the new code. Sync Containers checks for these first and pairs each old record with the graph value of the same value name:</p>
+				<ul>
+					<li>Old rectangle holds the groups and the new container is empty (or missing): the new container takes the old rectangle. Nothing in the model moves; the OptBoxes are re-keyed and relabelled, the OPT_ view follows, recorded actions move to the new value, and the old record is removed.</li>
+					<li>Old rectangle holds no groups: the old record is removed.</li>
+					<li>Both hold groups, or no value has that name: left alone and listed.</li>
+				</ul>
+				<p>Everything is listed in the confirmation before anything changes, and one Undo reverts it. Old OPT_ views are never deleted. Turn Base House off first.</p>
+			<div class="note">Nesting-group boxes (Node / Group types) are drawings only and are not tracked. Run Container Boxes to redraw them around a re-organised layout.</div>
+			<!-- EDIT END: sync-containers -->
+		  </div>
+
+
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Register Options ═══════ -->
+    <div id="doc-register-options">
+      <div class="doc-header-data">
+        <img src="icons/register-options.png" alt="" class="doc-icon">
+        <div>
+          <h2>Register Options</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Options</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: register-options — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Opens the Registry Creator dialog for building Options Registry files. Registries define the available Options and SubOptions with their values, categories, and dependency relationships. These registries drive the Option Solver and Container generation workflows.</p>
+		<br>
+		<h3>Features</h3>
+		<ul>
+			<li><strong>Excel Import</strong> — Import options from an Excel spreadsheet by mapping columns to Option Code, Description, and Value Name fields</li>
+			<li><strong>Manual Entry</strong> — Add, edit, and remove Options and SubOptions with a visual editor. Each option can have multiple values with dependency settings</li>
+			<li><strong>JSON Preview</strong> — Preview the complete registry structure before saving</li>
+			<li><strong>Save to JSON</strong> — Export the registry as a JSON file that can be linked to a project using <a href="javascript:void(0)" onclick="openFlyout('cache-project')">Cache Project</a></li>
+		</ul>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script to open the Registry Creator dialog</li>
+			<li>Use either the Import tab to load from Excel or the Manual Entry tab to build options by hand</li>
+			<li>Review the output in the Preview tab</li>
+			<li>Click Save Registry to export the file</li>
+		</ol>
+		<div class="note">Valid category prefixes are: ELC, LGT, PLB, MED, HVC, STR, CAB, LVT. Option codes should follow the format <code>CAT-DESCRIPTION</code> (e.g., <code>STR-BED-LOFT</code>).</div>
+        <!-- EDIT END: register-options -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Schema Viewer ═══════ -->
+    <div id="doc-schema-viewer">
+      <div class="doc-header-data">
+        <img src="icons/schema-viewer.png" alt="" class="doc-icon">
+        <div>
+          <h2>Schema Viewer</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Options</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: schema-viewer — Add your HTML documentation below -->
+		<div class="split">
+			<div>
+				<h3>Description</h3>
+					<p class="no-docs">Displays all data stored in the CTR Extensible Storage inside the active Revit project's schema in a tabbed format with export capabilities.</p>
+					<br>
+				<h3>Features</h3>
+					<ul>
+						<li>Tabbed view: Options, SubOptions, Containers, Groups, Settings</li>
+						<li>Sortable DataGrid columns</li>
+						<li>Export to Excel or JSON formats</li>
+						<li>Copy to Clipboard</li>
+					</ul>
+          <div class="note">This tool is for viewing only, no data can be modified or added through this tool</div>
+			</div>
+			<div style="display: flex; align-items: center; justify-content: center;">
+				<img src="img/schema-viewer.png" alt="Schema Viewer">
+			</div>
+		</div>
+        <!-- EDIT END: schema-viewer -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Purge Schema ═══════ -->
+    <div id="doc-purge-schema">
+      <div class="doc-header-data">
+        <img src="icons/purge-schema.png" alt="" class="doc-icon">
+        <div>
+          <h2>Purge Schema</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Options</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: purge-schema — Add your HTML documentation below -->
+		<div>
+			<h3>Description</h3>
+				<p class="no-docs">Removes all CTR schema data from the active project.</p>
+				<br>
+			<h3>Functions</h3>
+				<ul>
+					<li>Delete the CTR extensible storage data</li>
+					<li>Choice to delete all OPT_ views created by Generate Containers</li>
+					<li>Used to completely clean a project of CTR options data</li>
+				</ul>
+			<!-- EDIT END: purge-schema -->
+		  </div>
+    
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Assign Option ═══════ -->
+    <div id="doc-assign-option">
+      <div class="doc-header-data">
+        <img src="icons/assign-option.png" alt="" class="doc-icon">
+        <div>
+          <h2>Assign Option</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Options</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: assign-option — Add your HTML documentation below -->
+        <h3>Description</h3>
+          <p class="no-docs">Moves a selected Group of elements to the specified Container location inside the active project.</p>
+          <div class="warning">This tool requires that the target Containers have already been generated using the <a href="javascript:void(0)" onclick="openFlyout('generate-containers')">Generate Containers</a> tool.</div>
+        <h3>Steps</h3>
+          <ol>
+            <li>Model the necessary elements that are needed for the option</li>
+            <li>Group the above elements (the group name does not matter for the tool, but you can name it appropriately for clarity)</li>
+            <li>Select the Group and click the Assign Option button on the ribbon<br>
+              <img src="img/assign-option-dialog.png" alt="Assign Option Dialog"></li>
+            <li>In the Move to Container dialog, choose the Option to assign the selected Group</li>
+            <li>Click OK to move the selected Group to the corresponding Container and enter the data into the schema</li>
+            <li>If you want to leave the Group in place after assignment, check the "Leave Group in Place" checkbox in the dialog</li>
+          </ol>
+          <div class="note">This same process can also be done using the right-click menu in the Content Browser for the selected Option</div>
+        <!-- EDIT END: assign-option -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Assign All ═══════ -->
+    <div id="doc-assign-all">
+      <div class="doc-header-data">
+        <img src="icons/assign-all.png" alt="" class="doc-icon">
+        <div>
+          <h2>Assign All</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Options</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: assign-all — Add your HTML documentation below -->
+		<div>
+			<h3>Description</h3>
+				<p class="no-docs">Assigns all available options to the selected elements in the active project.</p>
+				<br>
+			<h3>Functions</h3>
+				<ul>
+					<li>Select elements within the Core container</li>
+					<li>Run the tool</li>
+					<li>Script will copy selection to ALL Containers in the current project</li>
+            <ul>
+              <li>i.e. Grid Lines, Room Tags, etc.</li>
+            </ul>
+				</ul>
+			<!-- EDIT END: assign-all -->
+		  </div>
+    
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Option Browser ═══════ -->
+    <div id="doc-options-browser">
+      <div class="doc-header-data">
+        <img src="icons/options-browser.png" alt="" class="doc-icon">
+        <div>
+          <h2>Option Browser</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Options</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: options-browser — Add your HTML documentation below -->
+		<div class="split">
+			<div>
+				<h3>Description</h3>
+					<p class="no-docs">Opens the Option Sets Browser dock for managing options within the active project.</p>
+					<br>
+				<h3>Steps</h3>
+				<div class="note">This tools functionality assumes <a href="javascript:void(0)" onclick="openFlyout('generate-containers')">Containers</a> have already been generated in the active Revit project.</div>
+				<br>
+				<br>
+				<ol>
+					<li>Run the tool to open the dockable Option Browser window</li>
+					<li>Then hit the Refresh button at the top of the dock</li>
+					<li>The dock should now show the various options that are in the current project<br>
+						<img src="img/opt-browser-status.png" alt="Option Browser Status">
+						<br>
+						<ul>
+							<li>A green dot indicates the option container has elements assigned to it</li>
+							<li>A gray dot indicates the option container is empty</li>
+						</ul>
+					</li>
+					<li>Double-clicking any option to open the coresponding view for the option</li>
+					<li>There is also additional tools available via the right-click menu<br>
+						<img src="img/opt-browser-menu.png" alt="Option Browser Menu"></li>
+						<ol>
+							<li>Go to View - Works the same way as double-clicking a view</li>
+							<li>Update Group - Is used to update the current container's group with a new one</li>
+							<li>Add Group - Is used to add Groups to an option, essentially the same as Assign Container but bypasses the option selection dialog</li>
+							<li>Move to Core - Moves everything inside the container (groups and loose elements) back to the Core, allowing for "solving" a single option to make modifications to it, etc.</li>
+						</ol>
+					</ol>
+			</div>
+			<div style="display: flex; align-items: center; justify-content: center;">
+				<img src="img/option-browser.png" alt="Content Dock">
+			</div>
+				
+        <!-- EDIT END: options-browser -->
+      </div>
+    
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Copy Views2 Sheet ═══════ -->
+    <div id="doc-copy-views2-sheet">
+      <div class="doc-header-data">
+        <img src="icons/copy-views2-sheet.png" alt="" class="doc-icon">
+        <div>
+          <h2>Copy Views2 Sheet</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Sheets</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: copy-views2-sheet — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Copies selected viewports and schedule instances from the active sheet to one or more target sheets, preserving their position and viewport type.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Open the sheet that contains the viewports you want to copy</li>
+			<li>Run the script</li>
+			<li>A sheet selection dialog will appear — select the target sheets to copy to<br>
+      <img src="img/copy-views.png" alt="Copy Views" class="doc-image"></li>
+			<li>Pick the viewports and/or schedule instances on the current sheet that you want to copy</li>
+			<li>The tool will place the selected views on each target sheet in the same location</li>
+		</ol>
+		<div class="note">If a viewport for the same view already exists on a target sheet, the tool will update its position and type instead of creating a duplicate. Only placeable view types (Schedules, Drafting Views, Legends, etc.) can be copied to multiple sheets.</div>
+        <!-- EDIT END: copy-views2-sheet -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Master Set ═══════ -->
+    <div id="doc-master-set">
+      <div class="doc-header-data">
+        <img src="icons/master-set.png" alt="" class="doc-icon">
+        <div>
+          <h2>Master Set</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Sheets</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: master-set — Add your HTML documentation below -->
+        <p class="no-docs">Creates a Master Set Drawing Package for the current Optioned project</p>
+        <h3>Description</h3>
+          <ol>
+            <li>Run the tool</li>
+            <li>A dialog will appear allowing for selecting which details to include in the Master Set, as well as detail specific settings<br>
+            <img src="img/master-set.png" alt="Master Set" class="doc-image"></li>
+            <li>"Buffer Distance" is the space around the actual option elements to include of the background to provide context for each detail</li>
+            <li>The tool will go through all options in the current model and generate details for each option, as well as a background from the core for each detail and then place them on a new sheet sorted by category</li>
+            <li>Confirm detail placement and alignment for each sheet prior to printing</li>
+          </ol>
+        <div class="note">Ensure a 22x34 titleblock is loaded into the project prior to running this tool.</div>
+        <!-- EDIT END: master-set -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Toggle Crop Box ═══════ -->
+    <div id="doc-toggle-crop-box">
+      <div class="doc-header-data">
+        <img src="icons/toggle-crop-box.png" alt="" class="doc-icon">
+        <div>
+          <h2>Toggle Crop Box</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Sheets</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: toggle-crop-box — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Toggles the crop box visibility on or off for all section views in the project. If all sections currently have their crop boxes visible, the tool turns them all off, and vice versa.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>The tool will automatically toggle the crop box visibility state for every non-template section view in the project</li>
+			<li>A summary dialog will show how many section views were toggled</li>
+		</ol>
+        <!-- EDIT END: toggle-crop-box -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Easy ═══════ -->
+    <div id="doc-easy">
+      <div class="doc-header-data">
+        <img src="icons/easy.png" alt="" class="doc-icon">
+        <div>
+          <h2>Easy</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Help</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: easy — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">The Easy Button. Press it to make things easier... or so the legend says. Each press reveals a new message. Keep clicking if you dare.</p>
+        <!-- EDIT END: easy -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Settings ═══════ -->
+    <div id="doc-settings">
+      <div class="doc-header-data">
+        <img src="icons/settings.png" alt="" class="doc-icon">
+        <div>
+          <h2>Settings</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Admin</span>
+
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">        <!-- EDIT START: toggle-crop-box — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Shows the Settings dialog for configuring the extension preferences and showing additional information.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>The Settings dialog will open with sections on the left for the various categories of settings</li>
+			<li>Adjust settings as needed, then click Save & Close or the Save & Reload button</li>
+		</ol>
+        <!-- EDIT END: toggle-crop-box -->
+      
+      </div>
+    </div>
+
+    </div>
+
+    <!-- ═══════ TOOL: ifc Name ═══════ -->
+    <div id="doc-ifc-name">
+      <div class="doc-header-data">
+        <img src="icons/ifc-name.png" alt="" class="doc-icon">
+        <div>
+          <h2>ifc Name</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Arch</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: ifc-name — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Sets the <code>IfcName</code> parameter on all wall elements in the project using the first word of each wall's element name. This is used to tag IFC-linked walls with a short identifier for panel tracking.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>The tool will iterate through all walls, extract the first word from each wall's name, and write it to the <code>IfcName</code> parameter</li>
+			<li>A summary dialog will show how many walls were updated and how many were skipped</li>
+		</ol>
+		<div class="note">Walls that do not have the <code>IfcName</code> parameter or where it is read-only will be skipped.</div>
+        <!-- EDIT END: ifc-name -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: ifc Offset ═══════ -->
+    <div id="doc-ifc-offset">
+      <div class="doc-header-data">
+        <img src="icons/ifc-offset.png" alt="" class="doc-icon">
+        <div>
+          <h2>ifc Offset</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Arch</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: ifc-offset — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Applies an X, Y, and/or Z offset to the MiTek wall location parameters (<code>MiTek_PSet_WallPrimarySide.X/Y/Z</code>) on all walls in the project. This is used to correct wall positions after an IFC model has been moved from its original location.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>A dialog will appear with fields for X, Y, and Z offset values</li>
+			<li>Enter the distance the model was moved along each axis (use project units, typically feet and inches)</li>
+			<li>Leave any axis empty if no offset is needed for that direction</li>
+			<li>Click OK to apply the offsets to all wall parameters</li>
+		</ol>
+		<div class="warning">Ensure the correct positive or negative direction is used. All walls in the project will be updated.</div>
+        <!-- EDIT END: ifc-offset -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: ifc Primary Side ═══════ -->
+    <div id="doc-ifc-primary-side">
+      <div class="doc-header-data">
+        <img src="icons/ifc-primary-side.png" alt="" class="doc-icon">
+        <div>
+          <h2>ifc Primary Side</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Arch</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: ifc-primary-side — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Places a <code>PrimarySide_Anno</code> family instance at the XYZ coordinates stored in each wall's MiTek parameters. This creates visual markers in the model showing the primary side location of each IFC wall panel.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Ensure the <code>PrimarySide_Anno</code> family is loaded into the project</li>
+			<li>Run the script</li>
+			<li>The tool reads the <code>MiTek_PSet_WallPrimarySide.X/Y/Z</code> parameters from each wall and places a family instance at that location</li>
+			<li>A summary will show how many instances were placed</li>
+		</ol>
+		<div class="note">The tool will first look for MiTek link parameters, then fall back to simple X, Y, Z parameters if the MiTek ones are not present.</div>
+        <!-- EDIT END: ifc-primary-side -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: IFC  Panel  Assembly ═══════ -->
+    <div id="doc-ifc--panel--assembly">
+      <div class="doc-header-data">
+        <img src="icons/ifc--panel--assembly.png" alt="" class="doc-icon">
+        <div>
+          <h2>IFC  Panel  Assembly</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Arch</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: ifc--panel--assembly — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Creates section views and sheets for each IFC wall panel that has electrical fixtures nearby. The tool generates a section view oriented toward each wall's primary side, applies the "ELEC - 3D" view template, and places each view on its own sheet.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Ensure walls have valid <code>IfcName</code> and <code>MiTek_PSet_WallPrimarySide</code> parameters populated</li>
+			<li>Run the script</li>
+			<li>The tool will find all walls that have electrical fixtures intersecting their bounding box</li>
+			<li>A section view and corresponding sheet are created for each qualifying wall, named using the wall's <code>IfcName</code> value</li>
+			<li>A summary will show how many sections were created and any that were skipped due to duplicate names</li>
+		</ol>
+		<div class="note">Walls without the required MiTek parameters or without nearby electrical fixtures are automatically skipped.</div>
+        <!-- EDIT END: ifc--panel--assembly -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: IFC  Panel  Update ═══════ -->
+    <div id="doc-ifc--panel--update">
+      <div class="doc-header-data">
+        <img src="icons/ifc--panel--update.png" alt="" class="doc-icon">
+        <div>
+          <h2>IFC  Panel  Update</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Arch</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: ifc--panel--update — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Updates existing IFC panel section views and sheets to match the current <code>IfcName</code> values from the model's DirectShape elements. This is used after a model re-link when wall names may have changed.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>The tool matches each existing section view to its corresponding DirectShape element using the MiTek primary side coordinates</li>
+			<li>View names and sheet numbers are updated in a two-pass process to avoid naming conflicts</li>
+			<li>A summary will show how many views were renamed and any that were skipped</li>
+		</ol>
+        <!-- EDIT END: ifc--panel--update -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Roof Intersect ═══════ -->
+    <div id="doc-roof-intersect">
+      <div class="doc-header-data">
+        <img src="icons/roof-intersect.png" alt="" class="doc-icon">
+        <div>
+          <h2>Roof Intersect</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Arch</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: roof-intersect — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">The tool will calculate the intersection curve between the two roofs and create a model line in the project representing that intersection.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>Select the first roof to intersect</li>
+      <li>Select the second roof to intersect</li>
+      <li>Model Lines will be created at the all intersecting roof surfaces</li>
+		</ol>
+		<!-- EDIT END: roof-intersect -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Cut Openings ═══════ -->
+    <div id="doc-cut-openings">
+      <div class="doc-header-data">
+        <img src="icons/cut-openings.png" alt="" class="doc-icon">
+        <div>
+          <h2>Cut Openings</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Arch</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: cut-openings — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Creates wall openings in curtain walls based on window and door positions in adjacent exterior walls. The tool automatically finds each exterior wall's hosted windows/doors, locates the nearest parallel curtain wall, and cuts matching openings.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>The tool will automatically find all exterior walls with hosted windows or doors</li>
+			<li>For each wall, it searches for an adjacent curtain wall within 2 feet</li>
+			<li>Openings are created in the curtain wall matching the size and position of each window/door</li>
+			<li>A summary dialog will show how many openings were created</li>
+		</ol>
+        <!-- EDIT END: cut-openings -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Auto Route ═══════ -->
+    <div id="doc-auto-route">
+      <div class="doc-header-data">
+        <img src="icons/auto-route.png" alt="" class="doc-icon">
+        <div>
+          <h2>Auto Route</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Mechanical</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: auto-route — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Automatically routes flex ducts from Rheia takeoff fittings to the nearest unconnected air terminal (register) with a matching connector size. The tool finds all Rheia/Ferrule takeoff fittings in the model and creates a properly sized flex duct from each takeoff's open connector to the closest matching terminal.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Ensure Rheia takeoff fittings and air terminals are placed in the model</li>
+			<li>Run the script</li>
+			<li>The tool will automatically match each takeoff to the nearest register by connector size (round or rectangular)</li>
+			<li>Flex ducts are created and connected between the matched pairs</li>
+			<li>A summary will show how many ducts were routed</li>
+		</ol>
+		<div class="note">The maximum matching distance is 150 feet. Connectors are matched by both size and shape (round vs. rectangular). Takeoffs that already have all connectors connected are automatically skipped.</div>
+        <!-- EDIT END: auto-route -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Add Devices ═══════ -->
+    <div id="doc-add-devices">
+      <div class="doc-header-data">
+        <img src="icons/add-devices.png" alt="" class="doc-icon">
+        <div>
+          <h2>Add Devices</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Electrical</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: add-devices — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Places electrical fixture families in Revit from a CSV schedule exported from AutoCAD Architecture. The tool reads device names, coordinates, and rotations from the CSV file, maps AutoCAD block names to Revit families using a JSON configuration file, and places instances at each location.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Export the device schedule from AutoCAD Architecture as a CSV file</li>
+			<li>Run the script in Revit</li>
+			<li>The tool reads the CSV, maps block names to Revit families via the JSON config, loads the required families from the library, and places them at the correct coordinates using the linked CAD file's location data</li>
+		</ol>
+		<div class="note">Families are loaded from <code>X:\RevitLibrary</code>. The JSON config file maps AutoCAD block names to Revit family names</div>
+        <!-- EDIT END: add-devices -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Pull Device Data ═══════ -->
+    <div id="doc-pull-device-data">
+      <div class="doc-header-data">
+        <img src="icons/pull-device-data.png" alt="" class="doc-icon">
+        <div>
+          <h2>Pull ACA Data</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Electrical</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: pull-device-data — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Exports electrical MV Block data from ACA .dwg files to a CSV format to be used by the <a href="javascript:void(0)" onclick="openFlyout('add-devices')">Add Devices</a> tool to place fixtures in Revit.</p>
+		<div class="note">The script will run quicker if you have ACA running in the background without any dwg file open</div>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>A file picker dialog will appear — select one or more DWG files to process or select a folder with DWG's in it<br>
+      <img src="img/pull-data.png" alt="Pull Data"></li>
+			<li>The tool launches a background process that extracts the device data without blocking Revit</li>
+			<li>Progress is displayed in a console window</li>
+		</ol>
+        <!-- EDIT END: pull-device-data -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Box Number ═══════ -->
+    <div id="doc-box-number">
+      <div class="doc-header-data">
+        <img src="icons/box-number.png" alt="" class="doc-icon">
+        <div>
+          <h2>Box Number</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Electrical</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: box-number — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Automatically numbers electrical fixtures along each circuit path by setting the <code>Circuit.BoxID</code> parameter. Fixtures are ordered based on their position along the circuit's analytical path, starting from the homerun and incrementing outward to the last device.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>The tool processes all electrical circuits in the project</li>
+			<li>Each fixture's <code>Circuit.BoxID</code> is set to its sequential position along the circuit path (1, 2, 3, ...)</li>
+			<li>A summary dialog shows how many fixtures were updated and how many single-device circuits were skipped</li>
+		</ol>
+		<div class="note">Single-device circuits are automatically skipped since numbering is not needed. The <code>Circuit.BoxID</code> parameter must exist on the electrical fixtures within the active project. See the Shared Parameters file to get this parameter into your project.</div>
+        <!-- EDIT END: box-number -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Circuit  Lengths ═══════ -->
+    <div id="doc-circuit--lengths">
+      <div class="doc-header-data">
+        <img src="icons/circuit--lengths.png" alt="" class="doc-icon">
+        <div>
+          <h2>Circuit  Lengths</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Electrical</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: circuit--lengths — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Calculates and writes the analytical path length for each electrical circuit to the <code>WirePath.Length</code> parameter. The length is computed by summing the circuit's path segments, skipping the first segment from the panel to the first device.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>The tool iterates through all electrical circuits in the project</li>
+			<li>Path lengths are calculated from the circuit's analytical path and stored in the <code>WirePath.Length</code> parameter</li>
+			<li>A report is displayed showing the number of circuits updated, along with a sample table of panel names, circuit numbers, and lengths</li>
+		</ol>
+        <!-- EDIT END: circuit--lengths -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Circuit2 Mark ═══════ -->
+    <div id="doc-circuit2-mark">
+      <div class="doc-header-data">
+        <img src="icons/circuit2-mark.png" alt="" class="doc-icon">
+        <div>
+          <h2>Circuit2 Mark</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Electrical</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: circuit2-mark — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Updates the <code>Mark</code> parameter on all electrical fixtures by combining their <code>Circuit Number</code> and <code>CircuitNum</code> parameters. This creates a formatted mark value in the pattern <code>CircuitNumber-CircuitNum</code> for use in schedules and tags.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>The tool processes all electrical fixtures in the project and writes the combined circuit mark to each fixture's <code>Mark</code> parameter</li>
+			<li>A summary dialog shows how many fixtures were updated</li>
+		</ol>
+        <!-- EDIT END: circuit2-mark -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Wire2 Fixture ═══════ -->
+    <div id="doc-wire2-fixture">
+      <div class="doc-header-data">
+        <img src="icons/wire2-fixture.png" alt="" class="doc-icon">
+        <div>
+          <h2>Wire2 Fixture</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Electrical</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: wire2-fixture — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Reads the wire type from each wire connected to an electrical fixture and writes it to the fixture's <code>Wire.Gauge</code> parameter. This allows wire gauge information to appear in fixture schedules without needing to reference the wire elements directly.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Ensure wires are connected to the electrical fixtures in the model</li>
+			<li>Run the script</li>
+			<li>The tool traces each fixture's connectors to find any attached wire, reads the wire's type name, and writes it to the <code>Wire.Gauge</code> parameter of the device</li>
+			<li>A summary shows how many fixtures were updated</li>
+		</ol>
+        <!-- EDIT END: wire2-fixture -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Pipe Run Calc ═══════ -->
+    <div id="doc-pipe-run-calc">
+      <div class="doc-header-data">
+        <img src="icons/pipe-run-calc.png" alt="" class="doc-icon">
+        <div>
+          <h2>Pipe Run Calc</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Plumbing</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: pipe-run-calc — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Identifies connected pipe runs and calculates the total developed length for each run. The tool groups pipes and pipe fittings into continuous runs based on their connector topology and writes a Run ID and total Run Length to each element.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Set the <code>incl.PipeRun</code> (Yes/No) parameter to "Yes" on the pipes and fittings you want to include</li>
+			<li>Run the script</li>
+			<li>The tool builds a connectivity graph from the flagged elements, identifies each continuous run, and calculates the total developed length (pipe center-to-center lengths plus fitting bend lengths)</li>
+			<li>Each element receives a <code>Run.Id</code> (integer) and <code>Run.Length</code> (in feet) value</li>
+			<li>A summary dialog shows how many runs were computed</li>
+		</ol>
+		<h3>Required Parameters</h3>
+		<table>
+			<tbody><tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+			<tr><td><code>incl.PipeRun</code></td><td>Yes/No</td><td>Flag to include an element in the calculation</td></tr>
+			<tr><td><code>Run.Id</code></td><td>Integer</td><td>Assigned run number</td></tr>
+			<tr><td><code>Run.Length</code></td><td>Number</td><td>Total developed length of the run (feet)</td></tr>
+		</tbody></table>
+		<div class="note">These parameters must be added as shared parameters to both the Pipes and Pipe Fittings categories before running the tool.</div>
+        <!-- EDIT END: pipe-run-calc -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Pipe Systems ═══════ -->
+    <div id="doc-pipe-systems">
+      <div class="doc-header-data">
+        <img src="icons/pipe-systems.png" alt="" class="doc-icon">
+        <div>
+          <h2>Pipe Systems</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Plumbing</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: pipe-systems — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Copies pipe system types, pipe types, and pipe fitting families from a bundled template file into the active project. Existing items with the same name are automatically skipped to avoid duplicates.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Run the script</li>
+			<li>A confirmation dialog will ask if you want to proceed with copying pipe settings</li>
+			<li>Click Yes to start the import</li>
+			<li>The tool copies pipe systems (Domestic Cold/Hot Water, Fire Protection, Sanitary, Vent, Storm, etc.), pipe types, and pipe fittings from the template</li>
+			<li>A detailed report shows what was copied and what was skipped for each category</li>
+		</ol>
+		<div class="note">The template file (<code>PipeSystems.rvt</code>) must be located in the same folder as the script. Items that already exist in the current project are automatically skipped.</div>
+        <!-- EDIT END: pipe-systems -->
+
+
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: 3D Wiring ═══════ -->
+    <div id="doc-wiring-3d">
+      <div class="doc-header-data">
+        <img src="icons/wiring-3d.png" alt="" class="doc-icon">
+        <div>
+          <h2>3D Wiring</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Electrical</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: wiring-3d — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Draws the wiring of each circuit as real conduit, following how Revit's wires connect the devices and which device carries the homerun arrow. Each drawn wire becomes one run of conduit (the type and size you pick) with a bend at every corner, routed the way a house is wired. The pieces are connected, so once drawn the runs are edited with Revit's own conduit tools — move a piece and its bends and neighbours follow, change a piece's offset to raise it.</p>
+		<br>
+		<h3>How runs are routed</h3>
+		<ul>
+			<li><b>Same or joined wall:</b> inside the wall — up from the box, across 6" above the higher box (around the corner for joined walls), down into the other box. If another box in the wall has a cable rising through that height, the run goes under the boxes instead; a door or window in the way, or a wall too short, sends it up into the ceiling.</li>
+			<li><b>Other walls:</b> up the wall into the space above the ceiling, across, and down the other device's wall. On upper floors the run can go down into the floor joists instead — by default whichever is shorter. In the ceiling the run steps out of the wall and stays parallel or perpendicular to the panel, following other runs wherever it can so they are combined.</li>
+			<li><b>Homeruns:</b> the house is split into four quadrants. In each, the homerun farthest from the panel sets a collection point — the middle of a hallway, else the middle of the quadrant, always closer to the panel. The quadrant's homeruns run there (one already closer to the panel joins the bundle on its way; one on the other side of the panel's wall joins a bundle on its own side), then the bundle runs parallel to the panel's wall until it is level with the panel, turns 90° and goes straight to it, down into its top. Runs lie side by side and stay clear of walls they run beside (1'-6" from the wall face by default).</li>
+			<li><b>Made for conduit:</b> a jog too short for two bends is straightened out (a box's drop may slide up to 3" along its wall), or bent as a 45° / 30° / 22½° kick like an electrician would. Runs that cross sit at different heights — each run stays level along its whole length, stepped 2" at a time. Runs side by side are the conduit's outside diameter plus ¼" apart (1" at least).</li>
+			<li>Box heights come from each device's <code>Device.Elevation</code> parameter.</li>
+		</ul>
+		<h3>Steps</h3>
+		<ol>
+			<li>Circuit the devices, draw the wires and put a homerun arrow on each circuit (run <b>Circuit Report</b> to check)</li>
+			<li>Click <b>3D Wiring</b> and tick the circuits to draw — circuits that can't be routed yet are greyed out with the reason</li>
+			<li>Pick the conduit <b>Type</b> and <b>Size</b> (a type "without fittings" is preselected: the conduit itself is bent, and the bends count in the run's length) and adjust the routing if needed, then click <b>Create</b></li>
+			<li>The new runs are selected; the results dialog lists the length of each circuit, the jogs straightened, the runs raised where they cross, and any bend that didn't fit</li>
+			<li>Run it again after changing the wiring — the ticked circuits' runs are replaced, except runs with <code>Wire.Edited</code> = Yes. <b>Remove All 3D Wiring</b> deletes every run</li>
+		</ol>
+		<h3>Parameters on each piece</h3>
+		<table>
+			<tbody><tr><th>Parameter</th><th>Meaning</th></tr>
+			<tr><td><code>Wire.Circuit</code> / <code>Wire.Panel</code></td><td>The circuit and its panel</td></tr>
+			<tr><td><code>Wire.Run</code></td><td>Device (device to device) or Homerun</td></tr>
+			<tr><td><code>Wire.Route</code></td><td>In wall, around corner, above ceiling, below floor, between floors, or drawn</td></tr>
+			<tr><td><code>Wire.From</code> / <code>Wire.To</code></td><td>The devices (or panel) at each end</td></tr>
+			<tr><td><code>Wire.Edited</code></td><td>Yes = keep this run when 3D Wiring runs again (set on runs drawn from lines; tick it on any piece of a run you changed by hand)</td></tr>
+		</tbody></table>
+		<div class="note">Lengths are Revit's own and stay right while you edit: schedule <b>Conduit Runs</b> (each run is one Conduit Run, bends included) filtered or grouped by <code>Wire.Circuit</code>. The project needs a conduit type with a bend — Revit's electrical templates have "Conduit without Fittings" and "Conduit with Fittings"; transfer them with Manage → Transfer Project Standards if the dialog lists none. A bend that doesn't fit (legs too short for its radius) is left open and listed; join those pieces with Revit's conduit tools. The Wire.* parameters also appear (empty) on other conduit.</div>
+        <!-- EDIT END: wiring-3d -->
+      
+      
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Draw from Lines ═══════ -->
+    <div id="doc-draw-wiring">
+      <div class="doc-header-data">
+        <img src="icons/draw-wiring.png" alt="" class="doc-icon">
+        <div>
+          <h2>Draw from Lines</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Electrical</span>
+
+          </div>
+        </div>
+
+
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: draw-wiring — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Draws a wiring run as conduit along lines you sketch in plan — for a route you want to lay out yourself. Each chain of detail (or model) lines joined end to end becomes one run: from a device to the panel, or between two devices on the same circuit, at the same height above the ceiling (or in the floor below) as 3D Wiring would use, dropping into the device's box and the top of the panel. It uses the conduit type and size last chosen in 3D Wiring.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>In a plan view, draw detail lines along the route, starting within 3 ft of the device and ending within 3 ft of the panel (or the other device). Draw several chains to draw several runs at once</li>
+			<li>Select the lines and click <b>Draw from Lines</b> (or click it first and pick the lines, then Finish)</li>
+			<li>Each run replaces the run between the same two ends, is marked <code>Wire.Edited</code> = Yes so 3D Wiring keeps it, and its lines are deleted. Lines that couldn't be used stay selected and the results say why</li>
+		</ol>
+		<div class="note">The run follows the lines as drawn — draw them square to the building for a neat run; a curved line is followed by its chord. Short jogs are straightened like automatic runs. Edit the runs afterwards with Revit's own conduit tools; to hand a run back to 3D Wiring, untick <code>Wire.Edited</code> on its pieces (or delete it) and run 3D Wiring for its circuit.</div>
+        <!-- EDIT END: draw-wiring -->
+
+
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Circuit Report ═══════ -->
+    <div id="doc-circuit-report">
+      <div class="doc-header-data">
+        <img src="icons/circuit-report.png" alt="" class="doc-icon">
+        <div>
+          <h2>Circuit Report</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Electrical</span>
+
+          </div>
+        </div>
+
+
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: circuit-report — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Writes every electrical circuit in the model to a JSON report: its panel, its devices, how Revit's wires connect the devices to each other, and which device carries the homerun arrow back to the panel. It also records each device's wall, room, level and mounting height, and the walls, rooms, ceilings and floors of the model. The report is the first stage of the 3D wiring tool — it shows whether the circuiting is complete enough to route. Nothing in the model changes.</p>
+		<br>
+		<h3>Steps</h3>
+		<ol>
+			<li>Circuit the devices to their panel and draw the wires, with a homerun arrow on each circuit</li>
+			<li>Click <b>Circuit Report</b> and choose where to save the <code>.circuits.json</code> file (defaults to the model's folder)</li>
+			<li>The results dialog shows how many circuits are ready to route and lists the problems found — expand it for the full list</li>
+			<li>Fix the listed circuits and run the report again</li>
+		</ol>
+		<h3>What the report checks</h3>
+		<table>
+			<tbody><tr><th>Problem</th><th>Meaning</th></tr>
+			<tr><td>No panel</td><td>The circuit is not connected to a panel</td></tr>
+			<tr><td>No wires</td><td>The circuit has devices but no wires are drawn for it</td></tr>
+			<tr><td>No homerun</td><td>Wires are drawn but none ends in a homerun arrow, so the run back to the panel has no starting device</td></tr>
+			<tr><td>Several homeruns</td><td>More than one device carries a homerun arrow for the same circuit</td></tr>
+			<tr><td>Unwired devices</td><td>Devices on the circuit that no wire connects to</td></tr>
+			<tr><td>Disconnected devices</td><td>Wired devices that can't be reached from the homerun device through the wires</td></tr>
+		</tbody></table>
+		<div class="note">Only how the wires connect matters, not how they are drawn. The same circuit drawn in several views is merged. Walls, rooms and ceilings inside linked models are not read.</div>
+        <!-- EDIT END: circuit-report -->
+
+
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Flex Duct Skin ═══════ -->
+    <div id="doc-flex-duct-skin">
+      <div class="doc-header-data">
+        <img src="icons/flex-duct-skin.png" alt="" class="doc-icon">
+        <div>
+          <h2>Flex Duct Skin</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Mechanical</span>
+
+          </div>
+        </div>
+
+
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: flex-duct-skin — Add your HTML documentation below -->
+		<h3>Description</h3>
+        <p class="no-docs">Wraps each flex duct in a pleated skin that follows its centreline and diameter — the look of a Fabrication flex duct without Fabrication. The Revit flex duct stays the design element (connectors, system, sizing, schedules) and sits inside the skin; the skin is a DirectShape in the Flex Ducts category (or another MEP category you pick) that follows the duct when it is moved, re-routed, resized or deleted.</p>
+		<br>
+		<h3>In plan</h3>
+		<p>A pleated 3D shape would draw every facet edge in plan. So each skin also carries a flat <b>plan plate</b> inside it, a quarter inch below the centreline: in plan the plate draws only its outline — the pleated edges — and, being solid, hides whatever is under the duct. The duct's own centre line draws over it: the tool sets the flex duct types' <b>Flex Pattern</b> to Undefined (optional, on by default) so a duct shows nothing else in plan, and flex duct tags keep working. The skin has two subcategories: <b>CT-R Flex Pleats</b> (the 3D pleats) and <b>CT-R Flex Plan</b> (the plate). In plan view templates hide <b>CT-R Flex Pleats</b>; 3D views need nothing (the plate hides inside the skin); in sections hide <b>CT-R Flex Plan</b> as well. Object Styles sets the look of both subcategories.</p>
+		<h3>Steps</h3>
+		<ol>
+			<li>Select flex ducts (optional) and click <b>Flex Duct Skin</b></li>
+			<li>Choose the ducts to skin (selected, in the active view, or the whole model), the pleat height and spacing, the smooth collar at each end, how many facets to use, and a material</li>
+			<li>Keep <b>Add a plan plate</b> and <b>Flex Pattern = Undefined</b> on and the category on Flex Ducts, then click <b>Create</b> — the new skins are selected and the results dialog lists what was built</li>
+			<li>Set up the plan view templates as above. Run the tool again for new flex ducts; existing skins are rebuilt in place. <b>Remove All Skins</b> deletes every skin</li>
+		</ol>
+		<div class="note">Skins are pinned: turn off <b>Select pinned elements</b> in the status bar to click through to the flex duct in 3D. Skins show in a Flex Duct schedule as extra rows — filter them out by Comments (every skin carries <code>CTR.FlexSkin</code>). Mesh weight: facets around × facets per pleat × 2 triangles per pleat; the dialog shows the estimate per foot. The log is at <code>%APPDATA%\CTR\Revit\FlexDuctSkin.log</code>.</div>
+        <!-- EDIT END: flex-duct-skin -->
+
+
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Open Family Browser ═══════ -->
+    <div id="doc-open-family-browser">
+      <div class="doc-header-data">
+        <img src="icons/open-family-browser.png" alt="" class="doc-icon">
+        <div>
+          <h2>Open Family Browser</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+          <span class="meta-badge">Content</span>
+            
+          </div>
+        </div>
+      
+      
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: open-family-browser — Add your HTML documentation below -->
+		<div class="split">
+			<div>
+				<h3>Description</h3>
+					<p class="no-docs">Opens a dockable Content Browser inside Revit for inserting families stored on the CTR network drive directly into the active project.</p>
+				<h3>Steps</h3>
+					<ol>
+						<li>Run the script to open the Dock on the right side of the Revit window (default location).<br>
+						<i>Dock behaves like any other Revit dock, it can be undocked, stacked, moved, resized, etc.</i></li>
+						<li>Expand folders until you locate the content you are looking to place in the active view</li>
+						<li>Select the Content and either click the Insert button at the top of the Dock or simply double-click the content to load it into the active project. Or, if there are family types associated to the content, these are displayed at the bottom of the dock and can be placed using the same actions.</li>
+						<li>Click anywhere in the model area to place content and press ESC when finished</li>
+					</ol>
+				<h3>Content Tips</h3>
+						<ul>
+							<li>If a family with the same name is already loaded into the active project when placing Content from the Browser, 
+								<br>it will automatically be overridden with the one being inserted.</li>
+							<li>When saving Families for placement in the Content Browser, be sure to do so from the “View1” view within the family.</li>  
+							<li>Set up the view exactly how you want it to appear in the Browser using the View1 3D view in the OOTB family template files, then hit Save.
+									<br>Ensure that View1 is the only view open when saving the file.</li>
+							<li>Do not save in a shaded view or with textures active in the view, as it will corrupt the thumbnail icon when saving. 
+								<br>Colors are okay, if not preferred, but only use Hidden or Wireframe when saving for the thumbnail.</li>
+							<li>Save the family directly to your computer, then copy the file to the correct network folder.  If you save the file directly 
+								<br>to the X-Drive, the thumbnail icon will not be generated or if it is it will be corrupted.</li>
+							<li>Alternatively, you can use a .png image no larger than 96px x 96px as the thumbnail icon. Just save the file to the X-Drive in the 
+								<br>same location as the content. Then Refresh the Browser so it shows the new content, then right-click on the content and select Update Thumbnail.</li>
+							<li>The .png should preferably be saved in the same folder as the file with the same name.</li>
+						</ul>
+			</div>
+			<div style="display: flex; align-items: center; justify-content: center;">
+				<img src="img/content-dock.png" alt="Content Dock">
+			</div>
+		</div>
+        <!-- EDIT END: open-family-browser -->
+
+
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Help ═══════ -->
+    <div id="doc-help">
+      <div class="doc-header-data">
+        <img src="icons/help.png" alt="" class="doc-icon">
+        <div>
+          <h2>Help</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Admin</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: help — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Opens this help site in your default browser. The page lists every tool on the CTR ribbon and shows per-tool documentation when a button is clicked.</p>
+        <!-- EDIT END: help -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Wall Type Mapper ═══════ -->
+    <div id="doc-wall-type-mapper">
+      <div class="doc-header-data">
+        <img src="icons/wall-type-mapper.png" alt="" class="doc-icon">
+        <div>
+          <h2>Wall Type Mapper</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Options</span>
+            <span class="meta-badge">Slide-out</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: wall-type-mapper — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Project-aware editor for the wall-type retyping rules consumed by the Option Solver. Each rule maps a (Selected Option Value, optional MaterialID) pair to a target wall type; placeholder walls in the model are re-typed to the matching target during a solve. Rules are stored in the project's CTR schema.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>Sits on the slide-out (chevron) of the Options panel.</li>
+          <li>Wall-type choices and Option:Value pairs are read live from the active project; click <strong>Refresh</strong> after editing graph data to re-populate the dropdowns.</li>
+          <li><strong>Load from Library…</strong> opens <code>&lt;library&gt;\_RevitStandards\WallTypes.rvt</code> and copies a chosen wall type into the project so it can be selected as a target.</li>
+        </ul>
+        <!-- EDIT END: wall-type-mapper -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Family Templates ═══════ -->
+    <div id="doc-family-templates">
+      <div class="doc-header-data">
+        <img src="icons/family-templates.png" alt="" class="doc-icon">
+        <div>
+          <h2>Family Templates</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Content</span>
+            <span class="meta-badge">Dock toggle</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: family-templates — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Opens the Content Browser dock on its <strong>Templates</strong> tab. The tree scans <code>&lt;library&gt;\_FamilyTemplates</code> for <code>.rft</code> and <code>.rte</code> files; double-clicking a template (or using <strong>Open Template</strong>) launches a fresh family or project document built from it. Per-template instructions render in the bottom panel from a same-named <code>.md</code> sidecar file.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>Shares the dock with <strong>Content Browser</strong> (Families tab); the two ribbon buttons act as tab selectors.</li>
+          <li>The new family/project is saved to <code>%APPDATA%\CTR\Revit\TempFams</code> (or <code>TempProjects</code>) before being opened, so the source <code>.rft</code>/<code>.rte</code> file is never modified.</li>
+        </ul>
+        <!-- EDIT END: family-templates -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: ACA Import ═══════ -->
+    <div id="doc-aca-import">
+      <div class="doc-header-data">
+        <img src="icons/cad2revit.png" alt="" class="doc-icon">
+        <div>
+          <h2>ACA Import</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Content</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: aca-import — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Converts an AutoCAD Architecture (ACA) DWG into native Revit walls, doors, windows, and fixtures. The importer drives ACA via COM (via the bundled <code>AcaCadToRevitExport.exe</code>), reads five JSON dumps it produces, syncs any new ACA Styles into the six JSON maps under <code>&lt;library&gt;\_InteropMaps</code>, then places everything in a single Revit transaction.</p>
+        <h3>Inputs</h3>
+        <ul>
+          <li>DWG file + target Revit level</li>
+          <li>Per-category checkboxes for walls, doors, windows, lighting fixtures, electrical devices, plumbing fixtures</li>
+          <li>An <strong>Edit Maps…</strong> escape hatch into <em>Map Editor</em> to fix any mapping that's wrong or missing</li>
+        </ul>
+        <h3>Notes</h3>
+        <ul>
+          <li>Wall types are copied from <code>&lt;library&gt;\_RevitStandards\WallTypes.rvt</code>; door/window/fixture families are loaded from the configured Content Browser library using the JSON maps.</li>
+          <li>Unmapped ACA styles are auto-added to the maps as placeholders so they can be edited and re-imported.</li>
+          <li>Results render in the <em>CAD2Revit Feedback</em> window (Summary / Newly Imported / New Map Entries / Failures).</li>
+        </ul>
+        <!-- EDIT END: aca-import -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Map Editor ═══════ -->
+    <div id="doc-map-editor">
+      <div class="doc-header-data">
+        <img src="icons/map-editor.png" alt="" class="doc-icon">
+        <div>
+          <h2>Map Editor</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Content</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: map-editor — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Visual editor for the six JSON map files consumed by the ACA Import pipeline. Each map translates an ACA style (and, for doors/windows, a width-height combo) into a Revit family + type. The editor reads/writes the JSONs under <code>&lt;library&gt;\_InteropMaps</code> (the Default profile) or <code>&lt;library&gt;\_InteropMaps\Profiles\&lt;name&gt;</code> for named regional standards profiles.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>The active map profile is chosen in <strong>Settings → Project Standards</strong> and stored per-project in the CTR schema.</li>
+          <li>The right-hand library tree browses the same folder as the Content Browser dock; clicking a <code>.rfa</code> picks both the family and (after auto-opening it briefly to read its types) populates the <strong>Revit Type</strong> dropdown.</li>
+          <li><strong>Load from DWG…</strong> reuses the ACA exporter to seed the current map with the styles found in a chosen DWG.</li>
+          <li>The Walls map's <strong>Load Library</strong> button opens <code>WallTypes.rvt</code> (under <code>_RevitStandards</code>) and lists its wall types to help dial in target names.</li>
+        </ul>
+        <!-- EDIT END: map-editor -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: CabSpec ═══════ -->
+    <div id="doc-cab-spec">
+      <div class="doc-header-data">
+        <img src="icons/cab-spec.png" alt="" class="doc-icon">
+        <div>
+          <h2>CabSpec</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Content</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: cab-spec — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Generates casework families. A step-by-step wizard picks a cabinet type, a style and a set of sizes; CabSpec configures the matching <b>master family</b> (every base drawer layout comes from <code>Base_Cab_Std.rfa</code>) and writes <b>one family with a type per width</b> — saved as a loadable family with a type catalog, or loaded straight into an open project. Works with no project open.</p>
+        <h3>Steps</h3>
+        <ol>
+          <li><b>Type</b> — click a cabinet. Greyed tiles have no master family in the masters folder yet (hover for the file name it needs). <b>Other Type</b> is Base_Cab_Std with the drawer count picked on the next tabs.</li>
+          <li><b>Style</b> — Slab, Inset Shaker, Overlay Shaker, or <b>Custom</b> (keep the master's own look and set values in Overrides).</li>
+          <li><b>Size</b> — Ctrl/Shift-click widths (each becomes a type; type a width that isn't listed and click Add), pick the height and depth, and the type's components: drawer height, equal drawer sizes, drawer boxes, shelf.</li>
+          <li><b>Overrides</b> — tick a value to replace the master's: stile / rail width, pull type, hinges, and the drawer heights when drawers are not equal. The master's own value shows beside each.</li>
+          <li><b>Review</b> — the family name, the type names and every parameter value, each checked against the master's real parameters: green = set, blue = an instance size parameter that becomes a type parameter, amber = not in the master (skipped), red = can't be set (Generate stays off).</li>
+          <li><b>Generate</b> — <b>Generate in Project</b> loads the family into an open project (a family of the same name there is updated); <b>Generate Loadable Family</b> saves <code>&lt;family&gt;.rfa</code> to the folder you browse to, plus <code>&lt;family&gt;.txt</code> when <b>Create Type Catalog</b> is on (tick the parameters that become its columns).</li>
+        </ol>
+        <h3>Masters and the catalog</h3>
+        <p>The masters folder (TYPE tab → <b>Change…</b>; <code>&lt;library&gt;\_CabSpec</code> is used when it exists) holds the master <code>.rfa</code> files. Which master each tile uses, the values that configure it, what each style sets and which parameter each control writes come from a catalog: built in, or <code>CabSpec.json</code> in the masters folder (<b>Edit catalog…</b> writes the built-in one there the first time). Lengths in the catalog are inches. Reopen CabSpec after editing it.</p>
+        <div class="note">Names: family <code>Cab_Base_3W_S2</code>, types <code>B18-3W-P2</code>, <code>Spec.Cab</code> = <code>S2-B18W-3W</code> (patterns in the catalog's <code>naming</code>). The master is never changed — CabSpec works on a copy. A size Revit refuses (too narrow for its drawers, say) is left out and reported; the others are still generated. The log is at <code>%APPDATA%\CTR\Revit\CabSpec.log</code>.</div>
+        <!-- EDIT END: cab-spec -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Swap Family ═══════ -->
+    <div id="doc-swap-family">
+      <div class="doc-header-data">
+        <img src="icons/swap-family.png" alt="" class="doc-icon">
+        <div>
+          <h2>Swap Family</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Edit</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: swap-family — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Replaces one family with another everywhere in the model, preserving each instance's location, rotation, host, and flip state. The pick list is scoped to the active view, but the swap itself is model-wide and covers every type inside the family.</p>
+        <h3>Steps</h3>
+        <ol>
+          <li>Pick a family placed in the active view (or click an instance with the <strong>Pick</strong> button)</li>
+          <li>Pick the loaded family to replace it with — or load a new one from disk</li>
+          <li>Types are matched by name. If any have no counterpart, you're asked whether to fall back to the target family's first type or cancel</li>
+        </ol>
+        <div class="warning">Same-category swaps re-type in place and keep their tags, dimensions, and schedule references. <strong>Cross-category swaps delete and recreate each instance, which drops those references.</strong></div>
+        <!-- EDIT END: swap-family -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Parameter Copy ═══════ -->
+    <div id="doc-parameter-copy">
+      <div class="doc-header-data">
+        <img src="icons/parameter-copy.png" alt="" class="doc-icon">
+        <div>
+          <h2>Parameter Copy</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Manage</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: parameter-copy — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Family Editor tool. Copies the parameters you choose — with their formulas and the values the nested instances currently carry in this family, not the nested file's defaults — from a nested family up into the family you are editing, and links each nested instance's same-named parameter to the new parent parameter so the parent drives it. Nothing is deleted; a parameter that already exists in the parent with the same data type is reused and only linked (it keeps its own value).</p>
+        <h3>Steps</h3>
+        <ol>
+          <li>Open the <strong>parent</strong> family (the one that should receive the parameters) in the Family Editor and run the tool</li>
+          <li>Choose the nested family in the <strong>Copy From</strong> list, or click <strong>Pick</strong> and click one of its instances in the view</li>
+          <li>Move the parameters to copy into <strong>To Be Copied</strong> (double-click, or the arrow buttons; <strong>&gt;&gt;</strong> takes them all)</li>
+          <li><strong>Incl. Formulas</strong> copies each parameter's formula too; every parameter a formula refers to is brought along automatically</li>
+          <li><strong>Map Parameters</strong> links the nested instances' matching parameters to the new parent parameters</li>
+          <li>Click <strong>Apply</strong>. The count updates and a summary lists what was created, reused, linked and skipped. The dialog stays open so you can copy from another nested family</li>
+        </ol>
+        <h3>Priority</h3>
+        <p>Revit will not link a nested parameter that is driven by a formula inside the nested family. <strong>Map</strong> moves that formula up: it is removed from the nested family (which is reloaded) and set on the parent parameter, which then drives the nested one through the link. <strong>Formula</strong> leaves the nested family untouched — the parameter is still copied, but not linked.</p>
+        <div class="warning">Shared parameters are recreated with the same GUID. A parameter that already exists in the parent with a <strong>different data type</strong> is reported and left alone. A parent parameter that already carries its own formula keeps it. If Revit cannot regenerate the family with the copied values (a nested part would fail to build), nothing is committed and the failure is reported — the family is never left broken. Every run writes <code>%APPDATA%\CTR\Revit\ParameterCopy.log</code> with the values read, set and linked.</div>
+        <!-- EDIT END: parameter-copy -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Family Check ═══════ -->
+    <div id="doc-family-check">
+      <div class="doc-header-data">
+        <img src="icons/family-check.png" alt="" class="doc-icon">
+        <div>
+          <h2>Family Check</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Manage</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: family-check — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Checks a family against the office family standard: the parameters it must carry (data type, group, instance or type, shared GUID, formula), the family settings, the named reference planes and their Is Reference / Defines Origin settings, which parameter labels a dimension between which planes, the nested families and how their parameters are linked to the host, materials driven by parameter, subcategories, identity fields, and flex tests that set each driving parameter and measure the geometry. Runs on the family open in the Family Editor or on every family in a folder. The standard is captured from a golden family you consider correct and lives in <code>&lt;library&gt;\_RevitStandards\FamilyStandards.json</code>, one entry per kind of family (Casework, Doors, &hellip;).</p>
+        <h3>Steps</h3>
+        <ol>
+          <li><strong>First time:</strong> open the golden family in the Family Editor, run the tool and click <strong>Capture from this family&hellip;</strong>. Name the standard (e.g. <em>Casework</em>). Everything the family holds becomes the rule set &mdash; open the file to relax what should not be enforced</li>
+          <li>Open a family to check and run the tool; the standard is picked by category (or by a name pattern you add to the file). Or choose <strong>Every family in a folder</strong> from any document</li>
+          <li>Leave <strong>Flex the driving parameters</strong> on: each flex-test parameter is set up by its step and the geometry measured, inside a transaction that is always rolled back</li>
+          <li>Click <strong>Run check</strong>. Findings list errors first; <strong>Show info</strong> hides the informational rows</li>
+          <li><strong>Fix parameters&hellip;</strong> applies the automated parameter repairs (add a missing parameter, make shared / instance / type, move to the right group, set the formula) in one transaction and re-runs. Geometry findings are never changed</li>
+          <li><strong>Save report&hellip;</strong> writes an HTML report; a folder run also drops <code>FamilyCheck.html</code> beside the families</li>
+        </ol>
+        <h3>What is checked</h3>
+        <ul>
+          <li><strong>Settings</strong> &mdash; category, placement type (template), Work Plane-Based, Always vertical, Shared, Room Calculation Point, Cut with Voids</li>
+          <li><strong>Parameters</strong> &mdash; present, shared with the right GUID, data type, instance or type, group, formula (exact / any / none), reporting; extra parameters are listed as info</li>
+          <li><strong>Reference planes</strong> &mdash; each named plane exists with its Is Reference and Defines Origin settings, and has geometry locked to it when the golden family had</li>
+          <li><strong>Dimensions</strong> &mdash; each parameter labels a dimension, between the planes the golden family measured</li>
+          <li><strong>Nested families</strong> &mdash; loaded and placed, right category and Shared flag, each nested parameter linked to the host parameter the standard names</li>
+          <li><strong>Geometry</strong> &mdash; every solid's material comes from a family parameter (not set directly) and every solid sits on an allowed subcategory</li>
+          <li><strong>Types and identity</strong> &mdash; at least one type (optionally a name pattern), identity fields filled</li>
+          <li><strong>Flex</strong> &mdash; a Length parameter that labels a dimension between two planes of one axis must grow the family's extent along that axis by the same amount; a regeneration that fails means over-constrained geometry</li>
+        </ul>
+        <div class="note">Errors mean the family will not behave as the standard intends (missing parameter, plane or labelled dimension, wrong data type or GUID, wrong category). Warnings mean it works but not to the standard. The file is plain JSON: set <code>required: false</code>, <code>formulaRule: "ignore"</code> or <code>unlistedParameters: "ignore"</code> to relax a rule, add <code>appliesTo.namePattern</code> to pick a standard by family name.</div>
+        <div class="warning">Fix parameters changes the family: a shared parameter is taken from Revit's current shared parameter file by GUID, else created in the add-in's own file with the standard's GUID. Save the family afterwards if you want to keep the fixes; Undo reverts them in one step.</div>
+        <!-- EDIT END: family-check -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Auto Dimensions ═══════ -->
+    <div id="doc-auto-dimensions">
+      <div class="doc-header-data">
+        <img src="icons/auto-dimensions.png" alt="" class="doc-icon">
+        <div>
+          <h2>Auto Dimensions</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Layout</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: auto-dimensions — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Automatically adds dimension strings to the active plan view. Pick the element categories and the specific elements to dimension, and the engine places every string in a single transaction.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>Dimensions are laid out by side: each element is dimensioned from the side it sits nearest to, and a witness line never crosses the building's mid-line.</li>
+          <li><strong>Erase All</strong> removes only the dimensions this tool created.</li>
+        </ul>
+        <!-- EDIT END: auto-dimensions -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Facade Join ═══════ -->
+    <div id="doc-facade-join">
+      <div class="doc-header-data">
+        <img src="icons/facade-join.png" alt="" class="doc-icon">
+        <div>
+          <h2>Facade Join</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Edit</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: facade-join — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Joins each exterior finish wall (siding, brick, stone) to the structural wall it sits against, so the doors and windows in the host wall cut matching openings through the finish wall. Both walls stay separate elements — and because the pair is joined, the openings stay in sync automatically when doors or windows are moved, added, or resized later.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>Select walls first to scope the run to just those walls (any wall function). With nothing selected, the whole model is scanned and only pairs where at least one wall has an <strong>Exterior</strong> wall-type function are joined.</li>
+          <li>Walls pair when they are parallel, their faces touch, and they actually run side-by-side — parallel walls that only meet at a corner are ignored.</li>
+          <li>Already-joined pairs are skipped, so re-running after adding new facade walls is always safe.</li>
+          <li>Walls inside model groups can't have their join state changed outside group edit mode — the tool lists them instead of failing.</li>
+          <li>The join doesn't travel with a group — group the finish wall without its partner and the holes vanish. Use <strong>Bake Openings</strong> (in this button's dropdown) before grouping to freeze them as real wall openings.</li>
+        </ul>
+        <!-- EDIT END: facade-join -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Bake Openings ═══════ -->
+    <div id="doc-bake-openings">
+      <div class="doc-header-data">
+        <img src="icons/bake-openings.png" alt="" class="doc-icon">
+        <div>
+          <h2>Bake Openings</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Edit</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: bake-openings — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Turns the holes a join cuts through a wall into real wall openings. Doors and windows in a joined wall cut through the finish wall only while the join exists — group the finish wall without its partner, or move that group into an option container, and the holes vanish. Bake Openings measures each hole the join currently cuts through the selected walls and creates a matching rectangular <strong>Wall Opening</strong> (the same element as Architecture &gt; Opening &gt; Wall), hosted by the wall, so the holes stay with the wall wherever it goes — grouping, Assign Option, Assign All and the Solver included.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>Run it <strong>before grouping</strong> the walls. Walls already inside a model group are listed, not changed — an opening added outside group edit mode wouldn't travel with the group.</li>
+          <li>Select the walls that are about to be grouped. Holes are baked into the selected walls only, from the doors, windows and openings hosted in the walls joined face-to-face with them — select both walls of a pair to bake both directions. With nothing selected, every joined wall in the model is measured and you confirm the count first.</li>
+          <li>Each hole is measured from the wall's actual cut geometry, not from family Width/Height parameters, so rough-opening allowances and mulled units come out exactly as the join cut them. Arched heads become their bounding rectangle — the same limit the manual Wall Opening tool has.</li>
+          <li>Baked openings are a snapshot: move or add doors and windows in the joined wall later and re-run. Holes that already have a matching opening are skipped, so re-running is always safe.</li>
+        </ul>
+        <!-- EDIT END: bake-openings -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Manual Trim ═══════ -->
+    <div id="doc-manual-trim">
+      <div class="doc-header-data">
+        <img src="icons/manual-trim.png" alt="" class="doc-icon">
+        <div>
+          <h2>Manual Trim</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Edit</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: manual-trim — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Base or crown molding from a loaded profile, placed exactly where you say. The window stays open beside Revit: choose <strong>Base</strong> or <strong>Crown</strong>, the <strong>Level</strong> and <strong>Elevation</strong> above it, the <strong>Material</strong>, a profile family (or load one with <strong>…</strong>) and its placement in the preview — then give it a path, in any combination:</p>
+        <ul>
+          <li><strong>&gt; Sketch Lines</strong> — Revit's Model Line tool starts, so draw the path with the standard Draw panel (lines, chains, arcs, pick lines, typed lengths). Click <strong>✓ Finish Sketch</strong> when done, or <strong>✕ Discard</strong> to delete what you drew. The profile lands on the side of each line away from the wall it runs along; with no wall nearby, away from the cabinet it runs along; with neither, on the left of the direction you drew.</li>
+          <li><strong>&gt; Pick Walls</strong> — the window hides; click a wall, then the side of it the molding goes on (in plan; in 3D or elevation the click on the wall is the side). Keep clicking; <strong>Esc</strong> returns to the window. Each wall's face is trimmed with doors and openings cut out. Picked walls add up.</li>
+          <li><strong>&gt; Pick Edges</strong> — click casework edges, then Finish. The molding runs along them facing away from the cabinet. Picking again replaces the edge set.</li>
+        </ul>
+        <p><strong>Generate</strong> turns every connected run into one <strong>Slab Edge</strong> — a Revit hosted sweep — on model lines at the trim height, and Revit miters every corner of the run itself (inside and outside corners alike). Pieces from all three sources join one run when they meet end to end; ends at doors and free ends stay square. Your sketch lines are replaced by the host lines; the window stays open with the path cleared, ready for the next run (base, then crown).</p>
+        <h3>Notes</h3>
+        <ul>
+          <li><strong>No family to load.</strong> The tool makes a Slab Edge type per profile and material, named "CT-R Trim - profile - type - material", copied from any Slab Edge type in the project. If the project has none, or Revit refuses the profile, it falls back to a Fascia, then a Gutter. A profile none of them accept has its Profile Usage switched to Generic, and the results say so.</li>
+          <li><strong>Its own subcategory.</strong> A Slab Edge can't change category, so the trim types go in the <strong>Floors › CT-R Trim</strong> subcategory (Roofs › CT-R Trim for the Fascia and Gutter fallbacks). Object Styles, Visibility/Graphics and view templates then control trim separately from real slab edges. The subcategory starts with the Slab Edges look. If you move a trim type to a subcategory of your own, it stays there.</li>
+          <li><strong>Editing afterwards</strong> is all Revit: move or stretch a host line and the trim follows, <strong>Add/Remove Segments</strong> extends or shortens a run, Flip and the offsets are in Properties, and swapping the type changes the profile or material. The host lines use the <strong>CT-R Trim</strong> line style, so a view template or Visibility/Graphics can hide them. Trim already in the model is not joined into a new run that meets it.</li>
+          <li>The elevation is where the profile's anchor lands, above the chosen level (defaults to the active plan view's level). Base prefills 0; Crown prefills the level's typical room height, replaced by the top of the first cabinet you sketch along or pick unless you typed a value. A bare number is inches; <code>7'-6"</code>, <code>90"</code> and the project's own length format all parse.</li>
+          <li>The preview shows the profile as it will sit: wall (or cabinet) on the left, room on the right, the dashed line at the elevation. Flip, rotate, anchor and offset until it looks right; the last placement per mode is remembered.</li>
+          <li>Each Generate is one undo step. New pieces are left selected. Sketch lines that produced no molding (all door, too short) are left in place and listed.</li>
+          <li>Close leaves any unfinished sketch lines in the model. For whole rooms at once, use <a href="javascript:void(0)" onclick="openFlyout('auto-trim')">Auto Trim</a>.</li>
+        </ul>
+        <!-- EDIT END: manual-trim -->
+      </div>
+    </div>
+
+    </div>
+
+    <!-- ═══════ TOOL: Auto Trim ═══════ -->
+    <div id="doc-auto-trim">
+      <div class="doc-header-data">
+        <img src="icons/auto-trim.png" alt="" class="doc-icon">
+        <div>
+          <h2>Auto Trim</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Edit</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: auto-trim — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Runs base or crown trim along every wall of the selected rooms. Select rooms first (or pick them when asked), then choose the profile, placement preview, elevation and material. The trim follows the room boundary at the finish face, so corners, T-junctions and wall ends resolve themselves, and doors and openings are cut out (width plus casing). Every connected run becomes one <strong>Slab Edge</strong> — a Revit hosted sweep — on model lines, and Revit miters its corners itself; ends at doors, openings and free ends stay square.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li><strong>No family to load.</strong> The trim uses a Slab Edge type per profile and material ("CT-R Trim - …"), with Fascia and Gutter as fallbacks, in the <strong>Floors › CT-R Trim</strong> subcategory so Object Styles and Visibility/Graphics treat it apart from real slab edges. Edit it with Revit's own tools: the host lines (line style <strong>CT-R Trim</strong>), Add/Remove Segments, Flip and the offsets in Properties, or another type.</li>
+          <li><strong>Replace</strong> (default on) first removes this tool's earlier pieces of the same kind (base or crown) in the selected rooms, so re-running a room never doubles up.</li>
+          <li>For a single wall, a closet with no room, or a path drawn by hand, use <a href="javascript:void(0)" onclick="openFlyout('manual-trim')">Manual Trim</a>.</li>
+        </ul>
+        <!-- EDIT END: auto-trim -->
+      </div>
+    </div>
+
+    </div>
+
+    </div>
+
+    <!-- ═══════ TOOL: Edge Trim ═══════ -->
+    <div id="doc-edge-trim">
+      <div class="doc-header-data">
+        <img src="icons/edge-trim.png" alt="" class="doc-icon">
+        <div>
+          <h2>Edge Trim</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Edit</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: edge-trim — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Places profile trim on walls using Revit's Wall Sweep tool. Pick the trim profile (a wall sweep type) from the type selector in the Properties palette, choose Horizontal or Vertical on the ribbon, then click walls to place the sweep — it runs along the wall on the face you click.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>Requires a <strong>3D, elevation, or section view</strong> — the tool prompts you if the active view is a plan.</li>
+          <li>The trim is a real Revit wall sweep: it moves with its wall, follows curved walls, and miters with same-type sweeps on joined walls.</li>
+          <li>Each wall sweep type carries its profile and material. To add a new trim choice, load a profile family (Profile Usage: Wall Sweeps or Generic), then duplicate a wall sweep type and assign the profile — or transfer wall sweep types in with Transfer Project Standards.</li>
+          <li>After placing, select a sweep to adjust its offsets, flip its profile, or change whether it's cut by doors and windows.</li>
+        </ul>
+        <!-- EDIT END: edge-trim -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Wall Sweep ═══════ -->
+    <div id="doc-wall-sweep">
+      <div class="doc-header-data">
+        <img src="icons/wall-sweep.png" alt="" class="doc-icon">
+        <div>
+          <h2>Wall Sweep</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Edit</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: wall-sweep — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Puts a Revit wall sweep on each selected wall. Select the walls (or pick them when asked), then choose <strong>Base</strong> or <strong>Crown</strong>, the wall sweep type, the height above the wall's base or below its top, the side and an optional offset from the wall. The result is a real Revit wall sweep: there are no model lines, it moves with its wall, and doors and windows cut it when its type's <em>Cut by Inserts</em> is on.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li><strong>Type list:</strong> the project's wall sweep types first, then the ones in the office library (<code>_RevitStandards\WallTypes.rvt</code>, the Content Browser's Wall Sweeps), which are copied into the project when used. The type carries the profile and the material.</li>
+          <li><strong>Side:</strong> "Sides that face a room" puts a sweep on whichever face has a room in front of it, so a partition between two rooms gets both faces and an exterior wall only its inside face. Interior, Exterior and Both sides are there for walls without rooms.</li>
+          <li>Works in plan views as well as 3D. Base and Crown each remember their own type, height and side. Walls that already carry the same type on that side at that height are skipped, so running it again is safe.</li>
+          <li>Each wall gets its own sweep. Where two meet at a corner without mitering, delete one, select the other, use <strong>Add/Remove Walls</strong> and click the wall it should continue onto — one sweep across both walls miters. Modify Returns, the end grips and Properties edit it further.</li>
+          <li>The whole run is one undo step. A log of what Revit did is written to <code>%APPDATA%\CTR\Revit\WallSweep.log</code>.</li>
+        </ul>
+        <!-- EDIT END: wall-sweep -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Align Viewports ═══════ -->
+    <div id="doc-align-viewports">
+      <div class="doc-header-data">
+        <img src="icons/align-viewports.png" alt="" class="doc-icon">
+        <div>
+          <h2>Align Viewports</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Layout</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: align-viewports — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Lines viewports on other sheets up with a reference viewport, so the model sits in the same place on every sheet. Select the reference viewport on its sheet (or start the tool on a sheet and pick it), tick the viewports to align, and click Align. Viewports with the same view type, scale and orientation start ticked.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li><strong>Same model position</strong> (default) moves each viewport so the model point under the reference viewport's centre lands at the same spot on the sheet. Plans at the same scale then stack exactly when you flip between sheets, whatever their crops or annotations. Legends, drafting views, views looking another way, split crops and viewports rotated differently on their sheet can't be aligned this way; they are greyed out with the reason.</li>
+          <li><strong>Same viewport centre</strong> matches the viewport box centres instead. It works for any view, but a box grows with its crop and with annotations outside the crop, so the model may not line up.</li>
+          <li><strong>Copy the reference crop region</strong> gives each ticked view the same crop extent (or non-rectangular shape) as the reference, keeping its own depth. Views whose crop follows a scope box are left alone.</li>
+          <li><strong>Match the view title</strong> copies the title's position and line length.</li>
+          <li>Nothing is drawn on the sheets, so there is nothing to remove before printing. The whole run is one undo step.</li>
+        </ul>
+        <!-- EDIT END: align-viewports -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Drawing Package ═══════ -->
+    <div id="doc-drawing-package">
+      <div class="doc-header-data">
+        <img src="icons/drawing-package.png" alt="" class="doc-icon">
+        <div>
+          <h2>Drawing Package</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Layout</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: drawing-package — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">A step-by-step wizard that builds a drawing package from the active model. Choose which sheet types to generate and the titleblock, pick the plan, elevation and 3D/isometric (MEP) views with thumbnail previews, generate cropped option views (with the surrounding Core context copied in halftone for reference) plus optional section views, then review sheet numbers and names and create every sheet in one undoable step.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>The <strong>Sheet Layout</strong> panel on the right edge of the dialog expands the window and lets you drag each view's placement box on the sheet — the box positions set the viewport centers on the generated sheets.</li>
+          <li>The Options step requires CT-R container data (run <strong>Generate Containers</strong> first). Checking an option creates a cropped plan view of that option; <strong>Add Section…</strong> creates section views of it from any cardinal direction.</li>
+          <li>Nothing is created in the model until you click <strong>Create Sheets</strong> — cancelling the wizard offers to remove any option/section views it generated along the way.</li>
+        </ul>
+        <!-- EDIT END: drawing-package -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Base House ═══════ -->
+    <div id="doc-base-house">
+      <div class="doc-header-data">
+        <img src="icons/base-house.png" alt="" class="doc-icon">
+        <div>
+          <h2>Base House</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Layout</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: base-house — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Toggles Base House mode for the active model. Turning it ON temporarily moves every group in a base-flagged option container into the Core, so plans and drawing packages document the base configuration of the house; turning it OFF returns each group to its container exactly where it was. The toggle is move-only and fully reversible — no wall type mapping or recorded actions run — and its state is saved in the model, so it survives closing and reopening (and travels to other users).</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>Flag which value of each option is part of the base house with the <strong>Is Base Option</strong> checkbox — in the <strong>Assign Option</strong> dialog, or in the Logic Graph editor's Edit Option dialog (options with more than one value also pick which value is base).</li>
+          <li>While the mode is on, the base option groups display <strong>halftoned</strong> in every view so they read as base options rather than core geometry; turning the mode off restores their normal display.</li>
+          <li><strong>Solve</strong> and <strong>Solve Preview</strong> turn Base House mode off automatically before solving, so base options never conflict with the options you choose.</li>
+          <li>The button shows <strong>(ON)</strong> with a green dot while the mode is on for the active model and re-syncs when you switch documents. Each flip is a single undo step.</li>
+          <li><strong>Option 3D Views</strong> (in this button's dropdown) refuses to run while Base House is on, because the base groups are then in the Core rather than at their containers.</li>
+        </ul>
+        <!-- EDIT END: base-house -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Option 3D Views ═══════ -->
+    <div id="doc-option-3d-views">
+      <div class="doc-header-data">
+        <img src="icons/option-3d-views.png" alt="" class="doc-icon">
+        <div>
+          <h2>Option 3D Views</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Layout</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: option-3d-views — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Creates the office's <strong>DX_ 3D views</strong> <em>in place</em>: one <em>DX_&lt;option&gt; - &lt;value&gt;</em> isometric view per option value whose container holds groups, each showing <strong>only that value's groups where they already sit</strong> (the Core and every other value are hidden), plus <em>DX_Core</em> with every option group hidden. Nothing is moved and no state is saved in the model — the views are ordinary 3D views you keep, export or delete. All views are filed under <em>View.Group = OPT-3D</em> when the project has that view parameter.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>Found in the <strong>Base House</strong> button's dropdown on the Layout panel. Unlike the Base House toggle it is a one-shot command — run it again whenever the containers change; it offers to <strong>replace</strong> views with the same names or to keep them and create new ones with a "(2)" suffix.</li>
+          <li>A group belongs to a value when it is a top-level group whose centre lies inside that value's container (the same rule Assign Option and the Option Solver use). Containers holding no groups are skipped and listed in the confirmation and results dialogs.</li>
+          <li>Elements are hidden with Revit's permanent per-view hide (not temporary hide/isolate), so the views print and export as-is and appear in the <strong>Drawing Package</strong> Isometric Views step. Elements added to the model after the views were created are <em>not</em> hidden in them — re-run the tool.</li>
+          <li>Refuses to run while <strong>Base House</strong> is on, because the base groups are then in the Core rather than at their containers. Turn it off first.</li>
+          <li>Requires containers (run <strong>Generate Containers</strong>) with groups assigned to them (<strong>Assign Option</strong> / <strong>Assign All</strong>). The whole run is one undo step.</li>
+        </ul>
+        <!-- EDIT END: option-3d-views -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Keynotes ═══════ -->
+    <div id="doc-keynotes">
+      <div class="doc-header-data">
+        <img src="icons/keynotes.png" alt="" class="doc-icon">
+        <div>
+          <h2>Keynotes</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Layout</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: keynotes — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">The CT-R keynote palette. It lists the office keynote database (categories and numbered keynotes such as 05.52.01) and places keynotes catalog-style: double-click a keynote, click the elements it applies to, press ESC, pick the next keynote. The keynote number is stored on the element itself (the <strong>Key.Tag</strong> parameter) and shown by the office keynote tag with a normal Revit leader — Revit's built-in keynote table is not used, so the numbering always matches the database.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>Clicking an element that already has a keynote — or clicking its keynote tag — adds the new keynote to the <strong>same tag</strong>. Keynotes in a tag are always kept in numerical order, laid out side by side (comma-separated) or one per line, per <strong>Settings → Keynotes</strong>.</li>
+          <li>Tick <strong>Remove mode</strong> to take a keynote off an element instead; the tag disappears when its last keynote goes.</li>
+          <li>Selecting a different keynote in the palette while placing simply changes what the next click places — no need to press ESC in between.</li>
+          <li>The first run binds <strong>Key.Tag</strong> to every model category in the project (it must exist in the office shared parameter file). The tag family must be a Multi-Category Tag whose label reads Key.Tag; choose it in Settings → Keynotes.</li>
+          <li><strong>Edit Keynotes…</strong> opens the database editor; <strong>Update Schedules</strong> rebuilds the per-sheet keynote schedules (see Keynote Schedules).</li>
+        </ul>
+        <!-- EDIT END: keynotes -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Keynote Editor ═══════ -->
+    <div id="doc-keynote-editor">
+      <div class="doc-header-data">
+        <img src="icons/keynote-editor.png" alt="" class="doc-icon">
+        <div>
+          <h2>Keynote Editor</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Layout</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: keynote-editor — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Database-style editor for the office keynote library, stored as <code>Keynotes.json</code> in the library's <code>_RevitStandards</code> folder (shared by everyone). Categories nest by key prefix on the left; the grid on the right edits each keynote's key, description, notes and retired flag. Import a Revit keynote table (.txt) to migrate an existing list, or export one for consultants who still use Revit keynotes.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li><strong>+ Keynote</strong> suggests the next free number under the selected category (e.g. 05.52.03).</li>
+          <li>Renaming a category can re-key everything beneath it, but keys already placed on drawings keep their old number — retire rather than renumber keys that are in use.</li>
+          <li><strong>Retired</strong> keynotes are hidden from the palette but still schedule correctly on existing sheets.</li>
+        </ul>
+        <!-- EDIT END: keynote-editor -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Keynote Schedules ═══════ -->
+    <div id="doc-keynote-schedules">
+      <div class="doc-header-data">
+        <img src="icons/keynote-schedules.png" alt="" class="doc-icon">
+        <div>
+          <h2>Keynote Schedules</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Layout</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: keynote-schedules — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Builds one keynote schedule per sheet from the keynote tags visible in that sheet's views: a two-column KEY / DESCRIPTION schedule, sorted numerically, with descriptions pulled from the keynote database. New schedules are placed near the titleblock's top-right corner (offsets in Settings → Keynotes); once you drag a schedule where you want it, it stays there on later runs. Sheets that no longer carry any keynote lose their schedule.</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>Re-run after tagging or after editing descriptions — the schedules are refreshed on demand, not live.</li>
+          <li>Behind the scenes each schedule is a Revit Note Block of a tiny generated annotation family (<code>CTR_KeynoteRow</code>) whose rows sit in the hidden drafting view <em>CTR Keynote Data</em>. Leave that view and family alone.</li>
+          <li>The first run may ask to add <strong>Key.Sheet</strong> to the shared parameter file; it's the filter that gives each sheet its own schedule.</li>
+        </ul>
+        <!-- EDIT END: keynote-schedules -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Smart Filter ═══════ -->
+    <div id="doc-smart-filter">
+      <div class="doc-header-data">
+        <img src="icons/smart-filter.png" alt="" class="doc-icon">
+        <div>
+          <h2>Smart Filter</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Project</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: smart-filter — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Selects elements by category and parameter value. Check one or more categories from the active view, gather their elements, then narrow the set to just the elements whose type and/or instance parameter matches a value you pick — and make the result the active Revit selection.</p>
+        <h3>Steps</h3>
+        <ol>
+          <li>Run the tool. If you already have elements selected, they become the working set and you can skip to step 3.</li>
+          <li>Check one or more categories in the <strong>Filter</strong> dropdown, then click <strong>Pick</strong> to gather every element of those categories from the active view. The selected-element count updates.</li>
+          <li>The <strong>Type</strong> and <strong>Instance</strong> lists show the parameters found on the gathered elements. Click a parameter in either list (or one in each), then pick the value to match from the dropdown below it. Both criteria must match when both are set.</li>
+          <li>Click <strong>Filter</strong> to preview how many elements match.</li>
+          <li>Click <strong>Apply</strong> to select the matching elements in Revit and close the dialog — or <strong>Close</strong> to leave your selection untouched.</li>
+        </ol>
+        <h3>Notes</h3>
+        <ul>
+          <li>One type + one instance parameter can be filtered per pass. To narrow by more parameters, Apply, then run the tool again — the applied selection carries over as the new working set.</li>
+          <li>Values match the way they display in the Properties palette (unit-formatted), so <code>8"</code> means <code>8"</code>.</li>
+          <li>With no parameter criteria set, Apply simply selects everything gathered — handy as a quick select-by-category.</li>
+          <li>The tool is read-only: nothing in the model changes, only the selection.</li>
+        </ul>
+        <!-- EDIT END: smart-filter -->
+      </div>
+    </div>
+
+    <!-- ═══════ TOOL: Worksets ═══════ -->
+    <div id="doc-worksets">
+      <div class="doc-header-data">
+        <img src="icons/worksets.png" alt="" class="doc-icon">
+        <div>
+          <h2>Create Worksets</h2>
+          <div class="doc-meta">
+            <span class="meta-badge tab-badge">CT-R</span>
+            <span class="meta-badge">Project</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-body-data">
+        <!-- EDIT START: worksets — Add your HTML documentation below -->
+        <h3>Description</h3>
+        <p class="no-docs">Autofills the project with the office-standard worksets in one click. The default list is <strong>Arch, E-Pwr, E-Ltg, P-Gas, P-Supply, P-DWV, P-Fire, Mech</strong>; the list is editable in <strong>Settings &rarr; Project Standards &rarr; Worksets</strong> and is shared with the whole office through the family library.</p>
+        <h3>Steps</h3>
+        <ol>
+          <li>Run the tool in the project you want to set up.</li>
+          <li>If the project isn't workshared yet, you're asked whether to enable worksharing. Choosing <strong>Yes</strong> lets Revit create its default 'Shared Levels and Grids' and 'Workset1' worksets first.</li>
+          <li>Every workset from the standard list that doesn't already exist is created, in list order, and the results are summarized.</li>
+        </ol>
+        <h3>Category Defaults (auto-assign)</h3>
+        <p class="no-docs">Each model category can be given a default workset in <strong>Settings &rarr; Project Standards &rarr; Category Worksets</strong> — a dropdown per category, listing <em>the project's actual worksets</em> (the standards list above feeds only the Create Worksets button). Use the <strong>&hellip;</strong> button to edit the project's worksets in Revit's own Worksets dialog — Settings reopens afterwards with the dropdowns refreshed, and mappings follow renames automatically. With the <strong>auto-assign</strong> toggle enabled, newly modeled elements are moved onto their category's workset the moment they're created, no matter which workset is active. Manually changing an element's workset afterwards always sticks — the tool only acts when an element is first created. The <strong>Assign Existing Elements</strong> button sweeps the whole model once, moving every element of the mapped categories onto its workset (one undoable transaction; categories mapped to a workset the project doesn't have are skipped — nothing is ever created, renamed, or deleted by the assignment tools).</p>
+        <h3>Notes</h3>
+        <ul>
+          <li>Sits on the slide-out (chevron) of the Project panel.</li>
+          <li>Existing worksets are never renamed or removed — names already present are simply skipped, so re-running is always safe.</li>
+          <li>Edit the list (add, rename, remove, reorder, or restore the defaults) in <strong>Settings &rarr; Project Standards &rarr; Worksets</strong>. The list, the category map, and the auto-assign toggle are stored in <code>_RevitStandards\Worksets.json</code> in the configured family library, so all users share one configuration.</li>
+          <li>Creating worksets requires a workshared project; the tool offers to enable worksharing when needed. Auto-assign silently does nothing in non-workshared projects.</li>
+          <li>Elements inside model groups keep the group's workset — the sweep counts them as skipped rather than failing.</li>
+          <li>Pipes are one category, so P-Gas / P-Supply / P-DWV / P-Fire can't be told apart by category alone — map Pipes to the most common one and move the rest manually (a per-piping-system-type rule can be added later).</li>
+        </ul>
+        <!-- EDIT END: worksets -->
+      </div>
+    </div>
+
+</div>
+
+<script>
+  // ─── Tab Switching ───
+  document.querySelectorAll('.ribbon-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.ribbon-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.ribbon-body').forEach(b => b.style.display = 'none');
+      tab.classList.add('active');
+      document.getElementById('tab-' + tab.dataset.tab).style.display = 'block';
+    });
+  });
+
+  // ─── Flyout Logic ───
+  const flyoutPanel = document.getElementById('flyout-panel');
+  const flyoutBackdrop = document.getElementById('flyout-backdrop');
+  const flyoutHeader = document.getElementById('flyout-header');
+  const flyoutBody = document.getElementById('flyout-body');
+  let activeBtn = null;
+
+  function openFlyout(slug) {
+    const docSection = document.getElementById('doc-' + slug);
+    if (!docSection) return;
+
+    // Populate flyout
+    flyoutHeader.innerHTML = docSection.querySelector('.doc-header-data').innerHTML;
+    flyoutBody.innerHTML = docSection.querySelector('.doc-body-data').innerHTML;
+
+    // Add close button to header
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'flyout-close';
+    closeBtn.innerHTML = '&#10005;';
+    closeBtn.addEventListener('click', closeFlyout);
+    flyoutHeader.appendChild(closeBtn);
+
+    // Open
+    flyoutPanel.classList.add('open');
+    flyoutBackdrop.classList.add('open');
+
+    // Scroll body to top
+    flyoutBody.scrollTop = 0;
+
+    // Initialize any doc-tabs inside this flyout
+    initDocTabs();
+
+    // Highlight active button
+    if (activeBtn) activeBtn.classList.remove('active-btn');
+    activeBtn = document.querySelector('[data-slug="' + slug + '"]');
+    if (activeBtn) activeBtn.classList.add('active-btn');
+  }
+
+  function closeFlyout() {
+    flyoutPanel.classList.remove('open');
+    flyoutBackdrop.classList.remove('open');
+    if (activeBtn) {
+      activeBtn.classList.remove('active-btn');
+      activeBtn = null;
+    }
+  }
+
+  // Click backdrop to close
+  flyoutBackdrop.addEventListener('click', closeFlyout);
+
+  // Escape key to close
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeFlyout(); closeAllPopups(); }
+  });
+
+  // ─── Split buttons + slide-out ───
+  // The popups are position:fixed so the ribbon's overflow can't clip them,
+  // which means their coordinates have to be set here, against the viewport.
+  // Call AFTER the .open class is applied — a display:none element has no size.
+  function positionPopup(anchor, popup) {
+    const r = anchor.getBoundingClientRect();
+    const margin = 8;
+    const pw = popup.offsetWidth;
+    const ph = popup.offsetHeight;
+
+    let left = r.left;
+    if (left + pw > window.innerWidth - margin) {
+      left = Math.max(margin, window.innerWidth - pw - margin);   // keep on-screen
+    }
+
+    let top = r.bottom + 2;
+    if (top + ph > window.innerHeight - margin) {
+      const above = r.top - ph - 2;
+      if (above >= margin) top = above;                            // flip above the button
+      else top = Math.max(margin, window.innerHeight - ph - margin);
+    }
+
+    popup.style.left = left + 'px';
+    popup.style.top = top + 'px';
+  }
+
+  // Close every open split menu / slide-out, optionally sparing one.
+  function closeAllPopups(except) {
+    document.querySelectorAll('.ribbon-split.open').forEach(s => {
+      if (s !== except) s.classList.remove('open');
+    });
+    document.querySelectorAll('.ribbon-panel.has-slideout.open').forEach(p => {
+      if (p !== except) {
+        p.classList.remove('open');
+        p.querySelector('.slideout-toggle')?.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  // Slide-out: the panel label acts as Revit's slide-out chevron.
+  document.querySelectorAll('.slideout-toggle').forEach(toggle => {
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const panel = toggle.closest('.ribbon-panel');
+      const willOpen = !panel.classList.contains('open');
+      closeAllPopups();
+      panel.classList.toggle('open', willOpen);
+      toggle.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) positionPopup(toggle, panel.querySelector('.panel-slideout'));
+    });
+  });
+
+  // Split dropdown items open their own doc.
+  document.querySelectorAll('.split-item').forEach(item => {
+    item.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeAllPopups();
+      const slug = item.dataset.slug;
+      if (slug) openFlyout(slug);
+    });
+  });
+
+  // Wire up ribbon buttons. On a split button the icon runs the primary
+  // command (as in Revit) while the label+caret row opens the dropdown; on a
+  // pulldown (.ribbon-pulldown) the whole face opens it.
+  document.querySelectorAll('.ribbon-btn, .ribbon-btn-sm').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+
+      const split = btn.closest('.ribbon-split');
+      if (split && (split.classList.contains('ribbon-pulldown') || e.target.closest('.split-label-row'))) {
+        const willOpen = !split.classList.contains('open');
+        closeAllPopups();
+        split.classList.toggle('open', willOpen);
+        if (willOpen) positionPopup(btn, split.querySelector('.split-menu'));
+        return;
+      }
+
+      closeAllPopups();
+      const slug = btn.dataset.slug;
+      if (slug) openFlyout(slug);
+    });
+  });
+
+  // Click anywhere else dismisses split menus / the slide-out.
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.ribbon-split') && !e.target.closest('.ribbon-panel.has-slideout')) {
+      closeAllPopups();
+    }
+  });
+
+  // A fixed popup doesn't travel with its button, so anything that moves the
+  // ribbon under it (window resize, or scrolling the ribbon sideways when it
+  // overflows) dismisses it rather than leaving it stranded.
+  window.addEventListener('resize', () => closeAllPopups());
+  document.querySelectorAll('.ribbon-body').forEach(body => {
+    body.addEventListener('scroll', () => closeAllPopups());
+  });
+
+  // ─── Tool count (subheader) ───
+  // Derived from the ribbon so it can't go stale when a button is added or
+  // removed. Counts UNIQUE slugs: a split button's primary carries data-slug on
+  // both the button face and its own dropdown row, so it would double-count.
+  // The hardcoded text in the markup stays as a fallback if this never runs.
+  (function updateToolCount() {
+    const slugs = new Set();
+    document.querySelectorAll('.ribbon-panels [data-slug]').forEach(el => {
+      if (el.dataset.slug) slugs.add(el.dataset.slug);
+    });
+    const el = document.getElementById('tool-count');
+    if (el && slugs.size) el.textContent = slugs.size + ' Tools | Developed In-House';
+  })();
+
+  // ─── Doc Tabs (inside flyout) ───
+  function initDocTabs() {
+    flyoutBody.querySelectorAll('.doc-tabs').forEach(tabBar => {
+      tabBar.querySelectorAll('.doc-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          // Deactivate all tabs and content within this tab group
+          tabBar.querySelectorAll('.doc-tab').forEach(t => t.classList.remove('active'));
+          // Find sibling content panels
+          let el = tabBar.nextElementSibling;
+          while (el && el.classList.contains('doc-tab-content')) {
+            el.classList.remove('active');
+            el = el.nextElementSibling;
+          }
+          // Activate clicked tab and its content
+          tab.classList.add('active');
+          const target = flyoutBody.querySelector('#' + tab.dataset.target);
+          if (target) target.classList.add('active');
+        });
+      });
+    });
+  }
+</script>
+
+</html>

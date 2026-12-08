@@ -1,0 +1,21 @@
+# Format v3 on LOAD: the registry copy of Role / DisplayName wins over the
+# layout copy (like NoContainer) and is stamped back onto the node objects.
+#   NativeGraphHarness.exe edit registry_v3.json edit_script_v3_load.txt out.json
+# registry Role "Drawing" -> node role "drawing"
+expect EXT-DECK role "drawing"
+expect-export Options/EXT-DECK/Role "Drawing"
+# layout says "fixed", the registry says nothing (Choice) -> the key is removed
+expect STR-ELEV role null
+expect-export Options/STR-ELEV/Role null
+# a stale Conditions list on a Choice value is not written back
+expect-export Options/STR-ELEV/OptionValues/A/Conditions null
+# lower-case registry role is normalised
+expect-export SubOptions/ELC-LIGHT/Role "Fixed"
+# DisplayName from the registry; the layout's own name for Standard is dropped (the registry has none)
+expect-export Options/STR-PLAN/OptionValues/Extended/DisplayName "From registry"
+expect-export Options/STR-PLAN/OptionValues/Standard/DisplayName null
+# a bare-string layout value ("C", behind a junk entry) is promoted to the object form to carry its name
+expect-export Options/STR-ELEV/OptionValues/C/DisplayName "Modern C"
+expect-export Options/STR-ELEV/OptionValues/B/DisplayName null
+print STR-PLAN
+print STR-ELEV

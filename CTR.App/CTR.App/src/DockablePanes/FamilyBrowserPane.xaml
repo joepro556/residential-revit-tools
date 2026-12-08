@@ -1,0 +1,288 @@
+<Page x:Class="CTR.App.DockablePanes.FamilyBrowserPane"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="#F0F0F0"
+      FontFamily="Segoe UI">
+
+    <Page.Resources>
+        <SolidColorBrush x:Key="PaneBg"        Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="BorderSubtle"  Color="#CCCCCC"/>
+        <SolidColorBrush x:Key="HeaderBg"      Color="#E8E8E8"/>
+        <SolidColorBrush x:Key="StatusBg"      Color="#E0E0E0"/>
+        <SolidColorBrush x:Key="MutedFg"       Color="#666666"/>
+        <SolidColorBrush x:Key="TabActiveBg"   Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="TabIdleBg"     Color="#DCDCDC"/>
+
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <!-- Tab-strip button: flat, no chrome; the code-behind toggles
+             Background + FontWeight to mark the active tab. -->
+        <Style x:Key="TabButton" TargetType="Button">
+            <Setter Property="Height"          Value="30"/>
+            <Setter Property="Width"           Value="92"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background"      Value="{StaticResource TabIdleBg}"/>
+            <Setter Property="Cursor"          Value="Hand"/>
+            <Setter Property="FontSize"        Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>                 <!-- Tab strip -->
+            <RowDefinition Height="Auto"/>                 <!-- Toolbar -->
+            <RowDefinition Height="Auto"/>                 <!-- Search -->
+            <RowDefinition Height="*"    MinHeight="80"/>  <!-- Tree -->
+            <RowDefinition Height="Auto"/>                 <!-- Splitter -->
+            <RowDefinition Height="180"  MinHeight="60"/>  <!-- Bottom panel -->
+            <RowDefinition Height="Auto"/>                 <!-- Status bar -->
+        </Grid.RowDefinitions>
+
+        <!-- Tab strip -->
+        <Border Grid.Row="0"
+                Background="{StaticResource HeaderBg}"
+                BorderBrush="{StaticResource BorderSubtle}"
+                BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="FamiliesTab"
+                        Content="Families"
+                        Style="{StaticResource TabButton}"
+                        Click="FamiliesTab_Click"/>
+                <Button x:Name="SystemTab"
+                        Content="System"
+                        Style="{StaticResource TabButton}"
+                        Click="SystemTab_Click"/>
+                <Button x:Name="TemplatesTab"
+                        Content="Templates"
+                        Style="{StaticResource TabButton}"
+                        Click="TemplatesTab_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Toolbar -->
+        <Border Grid.Row="1"
+                Background="{StaticResource PaneBg}"
+                BorderBrush="{StaticResource BorderSubtle}"
+                BorderThickness="0,0,0,1"
+                Padding="5">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="RefreshButton"
+                        Content="Refresh"
+                        Click="Refresh_Click"
+                        Width="80" Height="28"
+                        Margin="2"
+                        ToolTip="Reload from the library"/>
+                <Button x:Name="InsertButton"
+                        Content="Insert Selected"
+                        Click="Insert_Click"
+                        Width="120" Height="28"
+                        Margin="2"
+                        IsEnabled="False"
+                        ToolTip="Insert the selected family into the project"/>
+                <Button x:Name="OpenTemplateButton"
+                        Content="Open Template"
+                        Click="OpenTemplate_Click"
+                        Width="120" Height="28"
+                        Margin="2"
+                        IsEnabled="False"
+                        Visibility="Collapsed"
+                        ToolTip="Create a new family/project from the selected template"/>
+                <Button x:Name="SetLibraryButton"
+                        Content="Library..."
+                        Click="SetLibrary_Click"
+                        Width="80" Height="28"
+                        Margin="12,2,2,2"
+                        ToolTip="Choose the family library root folder"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Search -->
+        <Border Grid.Row="2"
+                Margin="5"
+                BorderBrush="{StaticResource BorderSubtle}"
+                BorderThickness="1"
+                Background="{StaticResource PaneBg}">
+            <Grid>
+                <TextBox x:Name="SearchBox"
+                         TextChanged="Search_TextChanged"
+                         Height="26"
+                         Padding="6,3"
+                         VerticalContentAlignment="Center"
+                         BorderThickness="0"/>
+                <TextBlock x:Name="SearchPlaceholder"
+                           Text="Search families..."
+                           Foreground="{StaticResource MutedFg}"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           IsHitTestVisible="False"/>
+            </Grid>
+        </Border>
+
+        <!-- Tree -->
+        <Border Grid.Row="3"
+                Margin="5"
+                BorderBrush="{StaticResource BorderSubtle}"
+                BorderThickness="1"
+                Background="{StaticResource PaneBg}">
+            <ScrollViewer x:Name="TreeScroll"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Auto">
+                <TreeView x:Name="FamilyTree"
+                          BorderThickness="0"
+                          SelectedItemChanged="Tree_SelectionChanged"
+                          MouseDoubleClick="Tree_DoubleClick"
+                          PreviewMouseRightButtonDown="Tree_RightClick"
+                          PreviewMouseWheel="Tree_MouseWheel">
+                    <TreeView.Resources>
+                        <!-- Suppress the default row-wide highlight so the
+                             selection chrome is restricted to the text via
+                             the custom Border in the ItemTemplate. -->
+                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"                  Color="Transparent"/>
+                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}"              Color="#1F1F1F"/>
+                        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="Transparent"/>
+                        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#1F1F1F"/>
+                    </TreeView.Resources>
+                    <TreeView.ItemContainerStyle>
+                        <Style TargetType="TreeViewItem">
+                            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                            <Setter Property="Padding"    Value="0"/>
+                            <Setter Property="Margin"     Value="0"/>
+                        </Style>
+                    </TreeView.ItemContainerStyle>
+                    <TreeView.ItemTemplate>
+                        <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                            <StackPanel Orientation="Horizontal" Margin="0,3,0,3">
+                                <Image Source="{Binding Icon}"
+                                       Width="{Binding IconWidth}"
+                                       Height="{Binding IconHeight}"
+                                       Margin="0,0,8,0"
+                                       VerticalAlignment="Center"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       Stretch="Uniform"/>
+                                <Border Padding="4,1" CornerRadius="2">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=TreeViewItem}, Path=IsSelected}" Value="True">
+                                                    <Setter Property="Background" Value="#D4E9FF"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding Name}"
+                                               VerticalAlignment="Center"
+                                               FontSize="12"/>
+                                </Border>
+                            </StackPanel>
+                        </HierarchicalDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Splitter — drag to resize the bottom panel vs. the tree. -->
+        <GridSplitter Grid.Row="4"
+                      Height="6"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Center"
+                      Background="Transparent"
+                      ResizeBehavior="PreviousAndNext"
+                      ResizeDirection="Rows"
+                      Cursor="SizeNS"/>
+
+        <!-- Bottom panel — Family Types (Families tab) OR
+             Template Instructions (Templates tab). -->
+        <Border Grid.Row="5"
+                Margin="5"
+                BorderBrush="{StaticResource BorderSubtle}"
+                BorderThickness="1"
+                Background="{StaticResource PaneBg}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0"
+                        Background="{StaticResource HeaderBg}"
+                        Padding="6,4">
+                    <TextBlock x:Name="TypesHeader"
+                               Text="Family Types"
+                               FontWeight="Bold"
+                               FontSize="11"/>
+                </Border>
+
+                <!-- Families: family-types list -->
+                <ScrollViewer Grid.Row="1" x:Name="TypesScroll"
+                              VerticalScrollBarVisibility="Auto">
+                    <ListBox x:Name="TypesList"
+                             BorderThickness="0"
+                             HorizontalContentAlignment="Stretch"
+                             SelectionChanged="Types_SelectionChanged"
+                             MouseDoubleClick="Types_DoubleClick"
+                             PreviewMouseWheel="Types_MouseWheel">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="6,3">
+                                    <TextBlock Text="{Binding Name}"
+                                               FontWeight="SemiBold"
+                                               FontSize="12"/>
+                                    <TextBlock Text="{Binding Details}"
+                                               Foreground="{StaticResource MutedFg}"
+                                               FontSize="11"
+                                               TextWrapping="Wrap"
+                                               Margin="0,1,0,0"
+                                               Visibility="{Binding HasDetails, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </ScrollViewer>
+
+                <!-- Families (catalog family): button only — opens the modeless
+                     type-catalog palette. Shown instead of the list when the
+                     selected family ships a .txt type catalog. -->
+                <StackPanel Grid.Row="1" x:Name="CatalogPanel"
+                            Visibility="Collapsed"
+                            Margin="12" VerticalAlignment="Top">
+                    <TextBlock Text="This family uses a type catalog - click the button below to open the catalog to insert."
+                               TextWrapping="Wrap"
+                               Foreground="{StaticResource MutedFg}"
+                               Margin="0,0,0,10"/>
+                    <Button x:Name="OpenCatalogButton"
+                            Content="Open Catalog..."
+                            Height="30" Padding="16,0"
+                            HorizontalAlignment="Left"
+                            Click="OpenCatalog_Click"/>
+                </StackPanel>
+
+                <!-- Templates: rendered Markdown instructions -->
+                <FlowDocumentScrollViewer Grid.Row="1"
+                                          x:Name="InstructionsViewer"
+                                          Visibility="Collapsed"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled"/>
+            </Grid>
+        </Border>
+
+        <!-- Status bar -->
+        <Border Grid.Row="6"
+                Background="{StaticResource StatusBg}"
+                Padding="6,4">
+            <TextBlock x:Name="StatusText"
+                       Text="Ready"
+                       FontSize="11"/>
+        </Border>
+    </Grid>
+</Page>

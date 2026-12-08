@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Run Revit": {
+      "commandName": "Executable",
+      "executablePath": "C:\\Program Files\\Autodesk\\Revit 2025\\Revit.exe",
+      "commandLineArgs": " /language ENU",
+      "workingDirectory": "C:\\Program Files\\Autodesk\\Revit 2025\\"
+    }
+  }
+}

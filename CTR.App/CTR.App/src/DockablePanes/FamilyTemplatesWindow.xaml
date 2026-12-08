@@ -1,0 +1,74 @@
+<Window x:Class="CTR.App.DockablePanes.FamilyTemplatesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CT | Revit — Family Templates"
+        Height="540" Width="380"
+        MinHeight="320" MinWidth="280"
+        ShowInTaskbar="True"
+        WindowStartupLocation="Manual"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="Padding"  Value="12,4" />
+            <Setter Property="Margin"   Value="6,0,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />  <!-- Header / library path -->
+            <RowDefinition Height="*" />     <!-- Template tree -->
+            <RowDefinition Height="Auto" />  <!-- Status -->
+            <RowDefinition Height="Auto" />  <!-- Buttons -->
+        </Grid.RowDefinitions>
+
+        <!-- Header — shows the library path; floating-only context so the
+             user knows where templates are coming from. -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,8">
+            <TextBlock Text="Family Templates"
+                       FontWeight="SemiBold" FontSize="13"/>
+            <TextBlock x:Name="LibraryPathText"
+                       Foreground="#666" FontSize="11"
+                       Margin="0,2,0,0"
+                       TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+
+        <!-- Template tree -->
+        <Border Grid.Row="1"
+                BorderBrush="#CCCCCC" BorderThickness="1"
+                Background="White">
+            <TreeView x:Name="TemplateTree"
+                      BorderThickness="0"
+                      SelectedItemChanged="TemplateTree_SelectedItemChanged"
+                      MouseDoubleClick="TemplateTree_DoubleClick">
+                <TreeView.Resources>
+                    <Style TargetType="TreeViewItem">
+                        <Setter Property="IsExpanded" Value="True"/>
+                    </Style>
+                </TreeView.Resources>
+            </TreeView>
+        </Border>
+
+        <!-- Status line -->
+        <TextBlock Grid.Row="2"
+                   x:Name="StatusText"
+                   Foreground="#666" FontSize="11"
+                   Margin="0,8,0,0"/>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="3"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,10,0,0">
+            <Button Content="Refresh" Click="Refresh_Click"/>
+            <Button Content="Open Template" x:Name="OpenTemplateButton"
+                    IsDefault="True"
+                    IsEnabled="False"
+                    Click="OpenTemplate_Click"/>
+            <Button Content="Close" IsCancel="True" Click="Close_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

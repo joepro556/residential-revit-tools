@@ -1,0 +1,32 @@
+<!-- Offline render harness for the Native Graph (Nodify) panel. NOT part of
+     CTR.App.sln. Build CTR.App in Debug first, then:
+       dotnet build NativeGraphHarness.csproj
+       bin\Debug\net8.0-windows\NativeGraphHarness.exe registry_layout.json out.png [dark]
+     It hosts GraphPanel in a bare, off-screen WPF window, feeds it the JSON
+     through the panel's private Populate(...) (reflection — no Revit needed)
+     and renders a PNG, so the look can be iterated without restarting Revit. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="CTR.App">
+      <HintPath>..\..\src\bin\Debug\net8.0-windows\CTR.App.dll</HintPath>
+    </Reference>
+    <Reference Include="CTR.Core">
+      <HintPath>..\..\src\bin\Debug\net8.0-windows\CTR.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Nodify">
+      <HintPath>..\..\src\bin\Debug\net8.0-windows\Nodify.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

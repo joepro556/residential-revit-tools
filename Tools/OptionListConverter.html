@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option List → Logic Graph Registry</title>
+<style>
+  :root {
+    --bg: #F8F9FB; --panel: #FFFFFF; --border: #E5E7EB; --text: #1A1A2E;
+    --muted: #6B7280; --accent: #0097BC; --accent-dark: #005F76; --warn: #B45309; --err: #B91C1C;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--text); background: var(--bg); }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--panel); display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 17px; }
+  header .sub { color: var(--muted); }
+  main { padding: 16px 20px 40px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); max-width: 1500px; }
+  @media (min-width: 1100px) { main { grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); } }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; min-width: 0; }
+  section h2 { margin: 0 0 10px; font-size: 14px; }
+  .drop { border: 2px dashed var(--border); border-radius: 6px; padding: 18px; text-align: center; color: var(--muted); cursor: pointer; }
+  .drop.over { border-color: var(--accent); color: var(--accent); background: #F0FAFD; }
+  .drop input { display: none; }
+  textarea { width: 100%; min-height: 110px; font: 12px/1.4 Consolas, monospace; border: 1px solid var(--border); border-radius: 4px; padding: 8px; resize: vertical; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  button { font: inherit; padding: 6px 12px; border: 1px solid var(--accent-dark); background: var(--accent); color: #fff; border-radius: 4px; cursor: pointer; }
+  button.secondary { background: #fff; color: var(--accent-dark); }
+  button:disabled { opacity: .45; cursor: default; }
+  .msg { padding: 8px 10px; border-radius: 4px; margin-top: 8px; display: none; }
+  .msg.err { display: block; background: #FEF2F2; color: var(--err); border: 1px solid #FECACA; }
+  .msg.warn { display: block; background: #FFFBEB; color: var(--warn); border: 1px solid #FDE68A; }
+  .msg.ok { display: block; background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 6px; text-align: left; vertical-align: top; }
+  th { background: #FAFBFC; font-weight: 600; position: sticky; top: 0; }
+  td input[type=text], td select { width: 100%; font: inherit; padding: 3px 5px; border: 1px solid var(--border); border-radius: 3px; }
+  td input.code { width: 90px; font-family: Consolas, monospace; text-transform: uppercase; }
+  td input.code.dup { border-color: var(--err); background: #FEF2F2; }
+  td select.loc { width: 90px; }
+  .values { list-style: none; margin: 0; padding: 0; }
+  .values li { padding: 1px 0; }
+  .values .desc { color: var(--muted); }
+  .tbl-wrap { overflow: auto; max-height: 70vh; }
+  pre { margin: 0; font: 11.5px/1.4 Consolas, monospace; white-space: pre; overflow: auto; max-height: 70vh; background: #FAFBFC; border: 1px solid var(--border); border-radius: 4px; padding: 10px; }
+  .stat { color: var(--muted); }
+  label.inline { display: inline-flex; gap: 5px; align-items: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Option List → Logic Graph Registry</h1>
+  <span class="sub">Converts a <code>{ model, optionGroups[] }</code> list into the <code>{ Options, SubOptions }</code> registry the Logic Graph imports.</span>
+</header>
+<main>
+  <div style="display:grid;gap:16px;min-width:0">
+    <section>
+      <h2>1. Source file</h2>
+      <div class="drop" id="drop">
+        Drop a JSON file here or click to browse
+        <input type="file" id="file" accept=".json,application/json">
+      </div>
+      <div class="row"><span class="stat">…or paste JSON:</span></div>
+      <textarea id="paste" placeholder='{ "model": "…", "optionGroups": [ { "name": "…", "options": [ { "name": "…" } ] } ] }'></textarea>
+      <div class="row">
+        <button id="parse">Load pasted JSON</button>
+        <span class="stat" id="srcstat"></span>
+      </div>
+      <div class="msg" id="msg"></div>
+    </section>
+
+    <section id="editSection" hidden>
+      <h2>2. Assign codes</h2>
+      <div class="row" style="margin-top:0;margin-bottom:8px">
+        <span class="stat">Codes become the option keys (and the <code>OPT_&lt;code&gt;</code> container names). Letters, digits, <code>_</code> and <code>-</code> only, unique.</span>
+      </div>
+      <div class="row" style="margin-top:0;margin-bottom:8px">
+        <label class="inline"><input type="checkbox" id="keepDesc" checked> Keep per-option descriptions (written as <code>Description</code> on the value)</label>
+        <label class="inline"><input type="checkbox" id="markFirstBase"> Mark the first value of each group as Base</label>
+      </div>
+      <div class="tbl-wrap">
+        <table id="tbl">
+          <thead><tr>
+            <th>Code</th><th>Description</th><th>Category</th><th>Loc</th><th>Req</th><th>Base value</th><th>Values</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section id="outSection" hidden>
+    <h2>3. Registry output</h2>
+    <div class="row" style="margin-top:0;margin-bottom:8px">
+      <button id="download">Download JSON</button>
+      <button id="copy" class="secondary">Copy to clipboard</button>
+      <span class="stat" id="outstat"></span>
+    </div>
+    <pre id="out"></pre>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // Mirrors DEFAULT_CATEGORIES in shared_cache.js (Code + DisplayName).
+  var CATEGORIES = [
+    ['STR', 'Structural'], ['CAB', 'Cabinetry'], ['PLB', 'Plumbing'], ['ELC', 'Electrical'],
+    ['HVC', 'HVAC'], ['LVT', 'Low Voltage'], ['WIN', 'Windows'], ['EXT', 'Exterior'], ['Other', 'Other']
+  ];
+  // OptionData.Location: F (Front), R (Rear), G (Garage), I (Interior).
+  var LOCATIONS = [['F', 'Front'], ['R', 'Rear'], ['G', 'Garage'], ['I', 'Interior']];
+
+  var STOP = { options: 1, option: 1, the: 1, and: 1, of: 1, w: 1, with: 1, a: 1, at: 1, in: 1, ilo: 1 };
+
+  var state = { model: '', groups: [], fileName: '' };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var msgEl = $('msg');
+
+  function say(kind, text) { msgEl.className = 'msg ' + kind; msgEl.textContent = text; }
+  function clearMsg() { msgEl.className = 'msg'; msgEl.textContent = ''; }
+
+  // ---------- code suggestion ----------
+  function sanitizeCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9_-]/g, ''); }
+
+  // Returns candidate codes, shortest first: initials ("PB"), then initials of
+  // all but the last word + the first three letters of the last word ("PBAT"),
+  // then the first four letters of each word joined ("PRIMBATH").
+  function suggestCodes(name) {
+    var words = String(name || '').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(function (w) {
+      return w && !STOP[w.toLowerCase()];
+    });
+    var out = [];
+    if (words.length === 0) out.push('OPT');
+    else if (words.length === 1) { out.push(words[0].slice(0, 4)); out.push(words[0].slice(0, 6)); }
+    else {
+      out.push(words.map(function (w) { return w[0]; }).join(''));
+      out.push(words.slice(0, -1).map(function (w) { return w[0]; }).join('') + words[words.length - 1].slice(0, 3));
+      out.push(words.map(function (w) { return w.slice(0, 4); }).join(''));
+    }
+    return out.map(sanitizeCode).filter(function (c, i, a) { return c && a.indexOf(c) === i; });
+  }
+
+  function uniquify(groups) {
+    var seen = {};
+    groups.forEach(function (g) {
+      var cands = g.codes || [g.code || 'OPT'];
+      var pick = null;
+      for (var i = 0; i < cands.length && pick === null; i++) if (!seen[cands[i]]) pick = cands[i];
+      if (pick === null) { var base = cands[0], n = 2; pick = base + n; while (seen[pick]) pick = base + (++n); }
+      seen[pick] = true; g.code = pick;
+    });
+  }
+
+  function guessCategory(name) {
+    var n = String(name).toLowerCase();
+    if (/electric|outlet|light|charger|pre-?wire|fan/.test(n)) return 'ELC';
+    if (/plumb|sink|shower|bath|tub|toilet/.test(n)) return 'PLB';
+    if (/cabinet|kitchen|pantry|laundry|chef/.test(n)) return 'CAB';
+    if (/window/.test(n)) return 'WIN';
+    if (/elevation|exterior|patio|garage/.test(n)) return 'EXT';
+    if (/hvac|heat|cool/.test(n)) return 'HVC';
+    if (/low voltage|data|av\b/.test(n)) return 'LVT';
+    return 'STR';
+  }
+
+  function guessLocation(name) {
+    var n = String(name).toLowerCase();
+    if (/garage/.test(n)) return 'G';
+    if (/rear|great room|patio/.test(n)) return 'R';
+    if (/bath|bed|kitchen|pantry|laundry|flex|electrical|closet|wic/.test(n)) return 'I';
+    return 'F';
+  }
+
+  // ---------- parsing ----------
+  function loadSource(text, fileName) {
+    clearMsg();
+    var data;
+    try { data = JSON.parse(text); } catch (e) { say('err', 'Not valid JSON: ' + e.message); return; }
+
+    if (data && data.Options && typeof data.Options === 'object' && !data.optionGroups) {
+      say('warn', 'This file is already in registry form ({ Options, SubOptions }). The Logic Graph should import it as-is.');
+      return;
+    }
+    if (!data || !Array.isArray(data.optionGroups)) {
+      say('err', 'Expected a top-level "optionGroups" array. Found keys: ' + Object.keys(data || {}).join(', '));
+      return;
+    }
+
+    state.model = String(data.model || '');
+    state.fileName = fileName || '';
+    var warnings = [];
+    state.groups = data.optionGroups.map(function (g, gi) {
+      var name = String((g && g.name) || ('Group ' + (gi + 1)));
+      var opts = Array.isArray(g && g.options) ? g.options : [];
+      if (opts.length === 0) warnings.push('"' + name + '" has no options.');
+      var seenVals = {};
+      var values = [];
+      opts.forEach(function (o) {
+        var vname = typeof o === 'string' ? o : String((o && o.name) || '').trim();
+        if (!vname) { warnings.push('"' + name + '" has an option with no name — skipped.'); return; }
+        if (seenVals[vname]) { warnings.push('"' + name + '" lists "' + vname + '" twice — duplicate dropped.'); return; }
+        seenVals[vname] = true;
+        values.push({ name: vname, description: (o && o.description) ? String(o.description) : '' });
+      });
+      return {
+        name: name,
+        codes: suggestCodes(name),
+        code: '',
+        category: guessCategory(name),
+        location: guessLocation(name),
+        required: false,
+        baseIndex: -1,
+        values: values
+      };
+    });
+    uniquify(state.groups);
+
+    $('srcstat').textContent = (state.model ? 'Model "' + state.model + '" — ' : '') +
+      state.groups.length + ' group(s), ' +
+      state.groups.reduce(function (n, g) { return n + g.values.length; }, 0) + ' value(s)' +
+      (fileName ? ' from ' + fileName : '');
+    if (warnings.length) say('warn', warnings.join(' '));
+    else say('ok', 'Loaded. Review the codes below, then download.');
+
+    $('editSection').hidden = false;
+    $('outSection').hidden = false;
+    renderTable();
+    renderOutput();
+  }
+
+  // ---------- table ----------
+  function optionHtml(list, selected) {
+    return list.map(function (p) {
+      return '<option value="' + p[0] + '"' + (p[0] === selected ? ' selected' : '') + '>' + p[0] + ' — ' + p[1] + '</option>';
+    }).join('');
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function renderTable() {
+    var tb = $('tbl').querySelector('tbody');
+    tb.innerHTML = '';
+    state.groups.forEach(function (g, i) {
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td><input type="text" class="code" data-i="' + i + '" data-k="code" value="' + esc(g.code) + '"></td>' +
+        '<td><input type="text" data-i="' + i + '" data-k="name" value="' + esc(g.name) + '"></td>' +
+        '<td><select data-i="' + i + '" data-k="category">' + optionHtml(CATEGORIES, g.category) + '</select></td>' +
+        '<td><select class="loc" data-i="' + i + '" data-k="location">' + optionHtml(LOCATIONS, g.location) + '</select></td>' +
+        '<td><input type="checkbox" data-i="' + i + '" data-k="required"' + (g.required ? ' checked' : '') + '></td>' +
+        '<td><select data-i="' + i + '" data-k="baseIndex"><option value="-1">(none)</option>' +
+          g.values.map(function (v, vi) { return '<option value="' + vi + '"' + (vi === g.baseIndex ? ' selected' : '') + '>' + esc(v.name) + '</option>'; }).join('') +
+        '</select></td>' +
+        '<td><ul class="values">' + g.values.map(function (v) {
+          return '<li>' + esc(v.name) + (v.description ? ' <span class="desc">— ' + esc(v.description) + '</span>' : '') + '</li>';
+        }).join('') + '</ul></td>';
+      tb.appendChild(tr);
+    });
+    markDuplicates();
+  }
+
+  function markDuplicates() {
+    var counts = {};
+    state.groups.forEach(function (g) { counts[g.code] = (counts[g.code] || 0) + 1; });
+    var dup = false;
+    $('tbl').querySelectorAll('input.code').forEach(function (inp) {
+      var bad = !inp.value || counts[inp.value] > 1;
+      inp.classList.toggle('dup', bad);
+      if (bad) dup = true;
+    });
+    $('download').disabled = dup;
+    $('copy').disabled = dup;
+    $('outstat').textContent = dup ? 'Fix empty or duplicate codes before exporting.' : '';
+    return !dup;
+  }
+
+  $('tbl').addEventListener('input', onEdit);
+  $('tbl').addEventListener('change', onEdit);
+  function onEdit(e) {
+    var el = e.target, i = +el.dataset.i, k = el.dataset.k;
+    if (isNaN(i) || !k) return;
+    var g = state.groups[i];
+    if (k === 'code') { g.code = sanitizeCode(el.value); if (el.value !== g.code) el.value = g.code; }
+    else if (k === 'name') g.name = el.value;
+    else if (k === 'category' || k === 'location') g[k] = el.value;
+    else if (k === 'required') g.required = el.checked;
+    else if (k === 'baseIndex') g.baseIndex = +el.value;
+    markDuplicates();
+    renderOutput();
+  }
+
+  $('keepDesc').addEventListener('change', renderOutput);
+  $('markFirstBase').addEventListener('change', function () {
+    var on = this.checked;
+    state.groups.forEach(function (g) { g.baseIndex = on && g.values.length ? 0 : -1; });
+    renderTable();
+    renderOutput();
+  });
+
+  // ---------- output ----------
+  function buildRegistry() {
+    var keepDesc = $('keepDesc').checked;
+    var reg = { Options: {}, SubOptions: {} };
+    state.groups.forEach(function (g) {
+      var vals = {};
+      g.values.forEach(function (v, vi) {
+        var entry = { OutputPorts: 1 };
+        if (vi === g.baseIndex) entry.IsBase = true;
+        if (keepDesc && v.description) entry.Description = v.description;
+        vals[v.name] = entry;
+      });
+      reg.Options[g.code] = {
+        Description: g.name,
+        Category: g.category,
+        Required: !!g.required,
+        Location: g.location,
+        OptionValues: vals
+      };
+    });
+    return reg;
+  }
+
+  function outputName() {
+    var base = state.model ? state.model.replace(/[^\w\- ]+/g, '').trim() : (state.fileName.replace(/\.json$/i, '') || 'options');
+    return base + '.registry.json';
+  }
+
+  function renderOutput() {
+    var json = JSON.stringify(buildRegistry(), null, 2);
+    $('out').textContent = json;
+    return json;
+  }
+
+  $('download').addEventListener('click', function () {
+    if (!markDuplicates()) return;
+    var blob = new Blob([renderOutput()], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = outputName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    $('outstat').textContent = 'Saved ' + outputName();
+  });
+
+  $('copy').addEventListener('click', function () {
+    if (!markDuplicates()) return;
+    var json = renderOutput();
+    var done = function () { $('outstat').textContent = 'Copied to clipboard.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(json).then(done, fallback);
+    else fallback();
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = json; document.body.appendChild(ta);
+      ta.select(); try { document.execCommand('copy'); done(); } catch (e) { $('outstat').textContent = 'Copy failed — select the text manually.'; }
+      ta.remove();
+    }
+  });
+
+  // ---------- input plumbing ----------
+  var drop = $('drop'), fileInput = $('file');
+  drop.addEventListener('click', function () { fileInput.click(); });
+  fileInput.addEventListener('change', function () { if (fileInput.files[0]) readFile(fileInput.files[0]); fileInput.value = ''; });
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { var f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) readFile(f); });
+  document.addEventListener('dragover', function (e) { e.preventDefault(); });
+  document.addEventListener('drop', function (e) { e.preventDefault(); });
+
+  function readFile(f) {
+    var r = new FileReader();
+    r.onload = function () { $('paste').value = r.result; loadSource(r.result, f.name); };
+    r.onerror = function () { say('err', 'Could not read ' + f.name); };
+    r.readAsText(f);
+  }
+
+  $('parse').addEventListener('click', function () { loadSource($('paste').value, ''); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<Window x:Class="CTR.App.UI.TypeCatalogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:CTR.App.UI"
+        Title="Insert Family Type"
+        Width="720" Height="460"
+        MinWidth="520" MinHeight="280"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="ToolWindow"
+        Topmost="True"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />  <!-- family header + hint -->
+            <RowDefinition Height="*" />     <!-- filters + types grid -->
+            <RowDefinition Height="Auto" />  <!-- status + buttons -->
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Family preview (the 128x128 image embedded in the .rfa). One
+                 image per family, so it's a header, not a per-type column. -->
+            <Border Grid.Column="0" x:Name="PreviewBorder"
+                    BorderBrush="#CCC" BorderThickness="1" Background="White"
+                    Padding="1" Margin="0,0,12,0"
+                    VerticalAlignment="Top" HorizontalAlignment="Left">
+                <Image x:Name="PreviewImage" Width="128" Height="128"
+                       Stretch="Uniform"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Border>
+
+            <StackPanel Grid.Column="1" VerticalAlignment="Top">
+                <TextBlock x:Name="FamilyNameText" FontWeight="SemiBold" FontSize="13"/>
+                <TextBlock Text="Select a type, then Insert. This window will remain open, hit &lt;esc&gt; then click a different type to insert."
+                           Foreground="#666" TextWrapping="Wrap" Margin="0,2,0,0"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Filters + Catalog grid (reusable browser; shared with the Map
+             Editor's modal type picker). -->
+        <ui:TypeCatalogControl Grid.Row="1" x:Name="Catalog"/>
+
+        <Grid Grid.Row="2" Margin="0,10,0,0">
+            <TextBlock x:Name="StatusText"
+                       VerticalAlignment="Center"
+                       FontSize="11" Foreground="#666"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="InsertButton" Content="Insert Type"
+                        MinWidth="100" Padding="12,4"
+                        IsDefault="True" IsEnabled="False"
+                        Click="Insert_Click"/>
+                <Button Content="Close" MinWidth="80" Padding="12,4" Margin="6,0,0,0"
+                        IsCancel="True" Click="Close_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

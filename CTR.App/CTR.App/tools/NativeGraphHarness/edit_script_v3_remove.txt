@@ -1,0 +1,11 @@
+# removing a middle value (the row's x) keeps every other value's own wires:
+# Drawing values Maple, Oak, Walnut each get their own condition; removing Maple
+# must not slide Oak's wire onto Walnut (or Maple's onto Oak)
+role CAB-KIT drawing
+raw-connect STR-ELEV:0 CAB-KIT:0:1
+raw-connect STR-ELEV:1 CAB-KIT:1:1
+expect-export Options/CAB-KIT/OptionValues/Oak/Conditions ["STR-ELEV:B","STR-ELEV:A"]
+edit CAB-KIT remove=0
+expect-export Options/CAB-KIT/OptionValues/Maple null
+expect-export Options/CAB-KIT/OptionValues/Oak/Conditions ["STR-ELEV:B","STR-ELEV:A"]
+expect-export Options/CAB-KIT/OptionValues/Walnut/Conditions ["STR-ELEV:C","STR-ELEV:A"]

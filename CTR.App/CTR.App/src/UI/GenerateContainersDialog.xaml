@@ -1,0 +1,129 @@
+<Window x:Class="CTR.App.UI.GenerateContainersDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:CTR.App.UI"
+        Title="Generate Containers"
+        Height="440" Width="620"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="Padding"  Value="12,4" />
+            <Setter Property="Margin"   Value="6,0,0,0" />
+        </Style>
+        <Style x:Key="SectionHeader" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin"     Value="0,0,0,8" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />     <!-- two-column body -->
+            <RowDefinition Height="Auto" />  <!-- status + buttons -->
+        </Grid.RowDefinitions>
+
+        <!-- ================= Body ===================================== -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />     <!-- Model Orientation -->
+                <ColumnDefinition Width="Auto" />  <!-- separator -->
+                <ColumnDefinition Width="*" />     <!-- Option Layout -->
+            </Grid.ColumnDefinitions>
+
+            <!-- ===== Model Orientation ===== -->
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="Model Orientation" Style="{StaticResource SectionHeader}" />
+                <ui:ModelOrientationControl x:Name="Orientation" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <!-- ===== separator ===== -->
+            <Border Grid.Column="1" Width="1" Background="#DDDDDD" Margin="14,0"/>
+
+            <!-- ===== Option Layout ===== -->
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Option Layout" Style="{StaticResource SectionHeader}" />
+
+                <ComboBox x:Name="FloorPlanCombo" Height="24" Margin="0,0,0,6"
+                          SelectionChanged="View_Changed"/>
+                <Button   x:Name="OpenViewButton" Content="Open View"
+                          Margin="0,0,0,12" Click="OpenView_Click"/>
+
+                <!-- Container Size — read only -->
+                <TextBlock Text="Container Size" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="58" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="58" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Width"  Foreground="#666"/>
+                    <TextBlock Grid.Row="0" Grid.Column="1" x:Name="SizeWidthText"  Text="—"/>
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Height" Foreground="#666"/>
+                    <TextBlock Grid.Row="0" Grid.Column="3" x:Name="SizeHeightText" Text="—"/>
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Buffer" Foreground="#666" Margin="0,4,0,0"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" x:Name="SizeBufferText" Text="—"  Margin="0,4,0,0"/>
+                </Grid>
+
+                <!-- Override Size -->
+                <CheckBox x:Name="OverrideSizeCheck" Content="Override Size"
+                          Margin="0,0,0,4"
+                          Checked="Override_Toggled" Unchecked="Override_Toggled"/>
+                <Grid Margin="20,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="58" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="58" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Width" VerticalAlignment="Center" Foreground="#666"/>
+                    <TextBox   Grid.Column="1" x:Name="OverrideWidthBox"  Width="56" Height="22"
+                               VerticalContentAlignment="Center"
+                               TextChanged="OverrideValue_Changed"/>
+                    <TextBlock Grid.Column="2" Text="Height" VerticalAlignment="Center"
+                               Foreground="#666" Margin="10,0,0,0"/>
+                    <TextBox   Grid.Column="3" x:Name="OverrideHeightBox" Width="56" Height="22"
+                               VerticalContentAlignment="Center"
+                               TextChanged="OverrideValue_Changed"/>
+                </Grid>
+
+                <!-- Override Buffer -->
+                <CheckBox x:Name="OverrideBufferCheck" Content="Override Buffer"
+                          Margin="0,0,0,4"
+                          Checked="Override_Toggled" Unchecked="Override_Toggled"/>
+                <Grid Margin="20,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="58" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Size" VerticalAlignment="Center" Foreground="#666"/>
+                    <TextBox   Grid.Column="1" x:Name="OverrideBufferBox" Width="56" Height="22"
+                               VerticalContentAlignment="Center"
+                               TextChanged="OverrideValue_Changed"/>
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <!-- ================= Status + buttons ========================= -->
+        <Grid Grid.Row="1" Margin="0,14,0,0">
+            <TextBlock x:Name="StatusText"
+                       VerticalAlignment="Center"
+                       FontSize="11"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Generate" x:Name="GenerateButton"
+                        IsDefault="True" Click="Generate_Click"/>
+                <Button Content="Cancel" IsCancel="True" Click="Cancel_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

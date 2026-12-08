@@ -1,0 +1,86 @@
+# Format v3 (Export Option SVGs): option roles, value display names, drawing
+# conditions and the CSV import, against registry_layout.json.
+#   NativeGraphHarness.exe edit registry_layout.json edit_script_v3.txt out.json
+
+# --- roles -------------------------------------------------------------------
+role EXT-DECK drawing
+expect EXT-DECK role "drawing"
+expect-export Options/EXT-DECK/Role "Drawing"
+# 12x12 is fed by conn-2 (AND, STR-ELEV:A port 1) and conn-3 (OR, STR-PLAN:Extended): every wire type is a condition
+expect-export Options/EXT-DECK/OptionValues/12x12/Conditions ["STR-ELEV:A","STR-PLAN:Extended"]
+# nothing wired into None: an explicit empty list (a drawing that is never placed)
+expect-export Options/EXT-DECK/OptionValues/None/Conditions []
+# Choice nodes carry neither
+expect-export Options/STR-ELEV/Role null
+expect-export Options/STR-ELEV/OptionValues/A/Conditions null
+# CAB-KIT: conn-1 value->node (dependent, STR-ELEV:A) reaches every value; conn-6 STR-ELEV:C -> Walnut (port 1);
+# conn-7 comes from a node that no longer exists (skipped). Value-level wires come first (expanded order).
+role CAB-KIT drawing
+expect-export Options/CAB-KIT/OptionValues/Maple/Conditions ["STR-ELEV:A"]
+expect-export Options/CAB-KIT/OptionValues/Walnut/Conditions ["STR-ELEV:C","STR-ELEV:A"]
+# the dependency fields are still written exactly as for a Choice node
+expect-export Options/CAB-KIT/OptionValues/Maple/Dependent true
+expect-export Options/CAB-KIT/OptionValues/Maple/ParentValue "STR-ELEV:A"
+# a node -> node wire is Logic Tree hierarchy, never a condition (it would pair values by index)
+raw-connect STR-PLAN:node CAB-KIT:node
+expect-export Options/CAB-KIT/OptionValues/Maple/Conditions ["STR-ELEV:A"]
+expect-export Options/CAB-KIT/OptionValues/Oak/Conditions ["STR-ELEV:A"]
+expect-export Options/CAB-KIT/OptionValues/Walnut/Conditions ["STR-ELEV:C","STR-ELEV:A"]
+# a value -> value wire from that node is a condition (value -> value wires are listed first)
+raw-connect STR-PLAN:0 CAB-KIT:0:2
+expect-export Options/CAB-KIT/OptionValues/Maple/Conditions ["STR-PLAN:Standard","STR-ELEV:A"]
+# a stale source index (STR-ELEV has no value 7) is skipped, never "STR-ELEV:undefined"; duplicates collapse
+raw-connect STR-ELEV:7 CAB-KIT:0
+raw-connect STR-ELEV:0 CAB-KIT:0:1
+expect-export Options/CAB-KIT/OptionValues/Maple/Conditions ["STR-PLAN:Standard","STR-ELEV:A"]
+# back to Choice: Role and Conditions are gone again
+role CAB-KIT choice
+expect CAB-KIT role null
+expect-export Options/CAB-KIT/Role null
+expect-export Options/CAB-KIT/OptionValues/Maple/Conditions null
+# SubOptions take a role too
+role ELC-LIGHT fixed
+expect-export SubOptions/ELC-LIGHT/Role "Fixed"
+# undo / redo carry the role
+undo
+expect-export SubOptions/ELC-LIGHT/Role null
+redo
+expect-export SubOptions/ELC-LIGHT/Role "Fixed"
+
+# --- display names -----------------------------------------------------------
+edit STR-PLAN dn=1:Extended_Plan
+expect-export Options/STR-PLAN/OptionValues/Extended/DisplayName "Extended Plan"
+expect-export Options/STR-PLAN/OptionValues/Standard/DisplayName null
+# renaming the value keeps its display name (it rides on the row)
+edit STR-PLAN rename=1:Long
+expect-export Options/STR-PLAN/OptionValues/Long/DisplayName "Extended Plan"
+# the flyout's Duplicate and copy / paste keep role and display names
+dupbelow EXT-DECK
+expect EXT-DECK2 role "drawing"
+expect-export Options/EXT-DECK2/OptionValues/12x12/Conditions []
+dupbelow STR-PLAN
+expect-export Options/STR-PLAN2/OptionValues/Long/DisplayName "Extended Plan"
+copy EXT-DECK,STR-PLAN
+paste
+expect-export Options/EXT-DECK-Copy/Role "Drawing"
+expect-export Options/STR-PLAN-Copy/OptionValues/Long/DisplayName "Extended Plan"
+# a blank name removes the key
+edit STR-PLAN dn=1:
+expect-export Options/STR-PLAN/OptionValues/Long/DisplayName null
+
+# --- CSV import --------------------------------------------------------------
+# RFC 4180 (quoted commas, "" and an embedded line break), header in any case / order;
+# 3 names set, 2 rows match no value, 1 matched row has no name, 1 row has no Condition
+import-csv display_names_v3.csv 3 2
+expect-export-text Options/STR-PLAN/OptionValues/Standard/DisplayName Plan "A" Standard
+expect-export Options/EXT-DECK/OptionValues/12x12/DisplayName "Deck 12 x 12"
+expect-export Options/STR-ELEV/OptionValues/B/DisplayName "Elevation B"
+expect-export Options/STR-ELEV/OptionValues/C/DisplayName null
+# one undoable step
+undo
+expect-export Options/STR-ELEV/OptionValues/B/DisplayName null
+redo
+expect-export Options/STR-ELEV/OptionValues/B/DisplayName "Elevation B"
+# the same file again changes nothing (no extra undo step)
+import-csv display_names_v3.csv 3 2
+expect-csv-error display_names_bad.csv

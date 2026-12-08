@@ -1,0 +1,173 @@
+<Window x:Class="CTR.App.UI.FamilyCheckDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Family Check"
+        Height="700" Width="920"
+        MinHeight="480" MinWidth="720"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="Padding"  Value="12,4" />
+            <Setter Property="Margin"   Value="6,0,0,0" />
+        </Style>
+        <Style x:Key="SmallButton" TargetType="Button">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding"  Value="10,3" />
+            <Setter Property="Margin"   Value="6,0,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- What is being checked -->
+        <Border Grid.Row="0" Background="#EEF7FA" BorderBrush="#0097BC" BorderThickness="3,0,0,0"
+                Padding="8,6" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="Checking" Foreground="#555" FontSize="11" />
+                <TextBlock x:Name="FamilyText" FontWeight="SemiBold" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- Standard -->
+        <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="Standard:" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <ComboBox Grid.Column="1" x:Name="StandardCombo" Height="24" DisplayMemberPath="Name"
+                      SelectionChanged="StandardCombo_SelectionChanged" />
+            <Button Grid.Column="2" x:Name="CaptureButton" Style="{StaticResource SmallButton}"
+                    Content="Capture from this family…" Click="Capture_Click"
+                    ToolTip="Read this family — a golden family you consider correct — and write its parameters, reference planes, labelled dimensions, nested links, materials and subcategories into the standards file as a new standard." />
+            <Button Grid.Column="3" x:Name="OpenFileButton" Style="{StaticResource SmallButton}"
+                    Content="Open file" Click="OpenFile_Click"
+                    ToolTip="Open FamilyStandards.json to trim or relax the rules." />
+            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" x:Name="StandardInfo"
+                       Foreground="#666" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap" />
+        </Grid>
+
+        <!-- Scope -->
+        <Grid Grid.Row="2" Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <RadioButton x:Name="ThisFamilyRadio" GroupName="Scope" Content="This family"
+                         VerticalAlignment="Center" Checked="Scope_Changed" />
+            <RadioButton Grid.Row="1" x:Name="FolderRadio" GroupName="Scope" Content="Every family in a folder:"
+                         VerticalAlignment="Center" Margin="0,6,0,0" Checked="Scope_Changed" />
+            <TextBox Grid.Row="1" Grid.Column="1" x:Name="FolderBox" Height="24" Margin="6,6,0,0"
+                     VerticalContentAlignment="Center" />
+            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Margin="0,6,0,0">
+                <Button x:Name="BrowseButton" Style="{StaticResource SmallButton}" Content="Browse…" Click="Browse_Click" />
+                <CheckBox x:Name="SubfoldersCheck" Content="Include subfolders" IsChecked="True"
+                          VerticalAlignment="Center" Margin="10,0,0,0" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Options + run -->
+        <Grid Grid.Row="3" Margin="0,4,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox x:Name="FlexCheck" IsChecked="True" VerticalAlignment="Center"
+                          Content="Flex the driving parameters (every change is rolled back)"
+                          ToolTip="Sets each flex-test parameter up by its step, regenerates and measures the geometry, inside a transaction that is always rolled back. Proves the labelled dimensions and locks really drive the geometry." />
+                <CheckBox x:Name="InfoCheck" IsChecked="True" Content="Show info" VerticalAlignment="Center"
+                          Margin="18,0,0,0" Checked="InfoCheck_Changed" Unchecked="InfoCheck_Changed" />
+            </StackPanel>
+            <Button Grid.Column="1" x:Name="RunButton" Content="Run check" IsDefault="True" Click="Run_Click" />
+        </Grid>
+
+        <!-- Results -->
+        <Border Grid.Row="4" BorderBrush="#CCCCCC" BorderThickness="1" Background="White">
+            <DataGrid x:Name="Results" AutoGenerateColumns="False" IsReadOnly="True"
+                      CanUserAddRows="False" CanUserDeleteRows="False" CanUserResizeRows="False"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EEEEEE"
+                      BorderThickness="0" RowHeaderWidth="0" SelectionMode="Single" SelectionUnit="FullRow"
+                      Background="White" RowBackground="White" AlternatingRowBackground="#FAFBFC"
+                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Severity" Width="76">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding SeverityText}" Foreground="{Binding SeverityBrush}"
+                                           FontWeight="SemiBold" Margin="4,2" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn x:Name="FamilyColumn" Header="Family" Binding="{Binding Family}" Width="150">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Margin" Value="4,2" />
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Section" Binding="{Binding Section}" Width="112">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Margin" Value="4,2" />
+                                <Setter Property="Foreground" Value="#666" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Item" Binding="{Binding Item}" Width="170">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Margin" Value="4,2" />
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Finding" Binding="{Binding Message}" Width="*">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Margin" Value="4,2" />
+                                <Setter Property="TextWrapping" Value="Wrap" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <TextBlock Grid.Row="5" x:Name="StatusText" Foreground="#666" FontSize="11" Margin="0,6,0,0"
+                   TextWrapping="Wrap" />
+
+        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button x:Name="FixButton" Content="Fix parameters…" Click="Fix_Click" IsEnabled="False"
+                    ToolTip="Apply the automated parameter fixes in this list (add missing parameters, make shared / instance / type, move to the right group, set the formula). Geometry findings are never changed." />
+            <Button x:Name="ReportButton" Content="Save report…" Click="Report_Click" IsEnabled="False" />
+            <Button Content="Close" IsCancel="True" />
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,320 @@
+{
+  "Options": {
+    "STR-ELEV": {
+      "Description": "Exterior elevation style",
+      "Category": "STR",
+      "Required": true,
+      "NoContainer": false,
+      "OptionValues": {
+        "A": {
+          "IsBase": true,
+          "Conditions": [
+            "STALE:value"
+          ]
+        },
+        "B": {},
+        "C": {
+          "DisplayName": "Modern C"
+        }
+      }
+    },
+    "STR-PLAN": {
+      "Description": "Floor plan variant",
+      "Category": "STR",
+      "OptionValues": {
+        "Standard": {
+          "IsBase": true
+        },
+        "Extended": {
+          "DisplayName": "From registry"
+        }
+      }
+    },
+    "CAB-KIT": {
+      "Description": "Kitchen cabinets",
+      "Category": "CAB",
+      "OptionValues": {
+        "Maple": {},
+        "Oak": {},
+        "Walnut": {}
+      }
+    },
+    "EXT-DECK": {
+      "Description": "Rear deck",
+      "Category": "EXT",
+      "NoContainer": true,
+      "OptionValues": {
+        "None": {},
+        "12x12": {}
+      },
+      "Role": "Drawing"
+    }
+  },
+  "SubOptions": {
+    "ELC-LIGHT": {
+      "Description": "Lighting package",
+      "Category": "ELC",
+      "ParentOption": "STR-PLAN",
+      "Universal": true,
+      "OptionValues": {
+        "Standard": {},
+        "Upgraded": {}
+      },
+      "Role": "fixed"
+    }
+  },
+  "Groups": {},
+  "GraphLayout": {
+    "nodes": [
+      {
+        "id": "option-1",
+        "type": "option",
+        "x": 80,
+        "y": 80,
+        "code": "STR-ELEV",
+        "description": "Exterior elevation style",
+        "category": "STR",
+        "required": true,
+        "location": "F",
+        "values": [
+          {
+            "name": "A",
+            "outputPorts": 2,
+            "isBase": true
+          },
+          {
+            "name": "B",
+            "outputPorts": 1
+          },
+          7,
+          "C"
+        ],
+        "role": "fixed"
+      },
+      {
+        "id": "option-2",
+        "type": "option",
+        "x": 80,
+        "y": 360,
+        "code": "STR-PLAN",
+        "description": "Floor plan variant",
+        "category": "STR",
+        "required": false,
+        "location": "I",
+        "values": [
+          {
+            "name": "Standard",
+            "outputPorts": 1,
+            "isBase": true,
+            "displayName": "Stale layout name"
+          },
+          {
+            "name": "Extended"
+          }
+        ]
+      },
+      {
+        "id": "option-3",
+        "type": "option",
+        "x": 520,
+        "y": 60,
+        "code": "CAB-KIT",
+        "description": "Kitchen cabinets — depends on the elevation",
+        "category": "CAB",
+        "location": "F",
+        "values": [
+          {
+            "name": "Maple"
+          },
+          {
+            "name": "Oak"
+          },
+          {
+            "name": "Walnut",
+            "inputPorts": 2
+          }
+        ]
+      },
+      {
+        "id": "option-4",
+        "type": "option",
+        "x": 520,
+        "y": 400,
+        "code": "EXT-DECK",
+        "description": "Rear deck",
+        "category": "EXT",
+        "location": "R",
+        "noContainer": false,
+        "values": [
+          {
+            "name": "None"
+          },
+          {
+            "name": "12x12"
+          }
+        ]
+      },
+      {
+        "id": "suboption-5",
+        "type": "suboption",
+        "x": 960,
+        "y": 200,
+        "code": "ELC-LIGHT",
+        "description": "Lighting package",
+        "category": "ELC",
+        "universal": true,
+        "location": "G",
+        "values": [
+          {
+            "name": "Standard"
+          },
+          {
+            "name": "Upgraded"
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "id": "group-1",
+        "type": "group",
+        "x": 40,
+        "y": 30,
+        "width": 420,
+        "height": 560,
+        "code": "STRUCT",
+        "value": "Shell",
+        "description": "Structural options",
+        "nodeIds": [
+          "option-1",
+          "option-2"
+        ]
+      }
+    ],
+    "connections": [
+      {
+        "id": "conn-1",
+        "type": "dependent",
+        "required": true,
+        "from": {
+          "nodeId": "option-1",
+          "valueIndex": 0,
+          "portIndex": 0
+        },
+        "to": {
+          "nodeId": "option-3",
+          "valueIndex": "node",
+          "portIndex": 0
+        },
+        "disabledValues": [
+          "Walnut"
+        ]
+      },
+      {
+        "id": "conn-2",
+        "type": "and",
+        "from": {
+          "nodeId": "option-1",
+          "valueIndex": 0,
+          "portIndex": 1
+        },
+        "to": {
+          "nodeId": "option-4",
+          "valueIndex": 1,
+          "portIndex": 0
+        }
+      },
+      {
+        "id": "conn-3",
+        "type": "or",
+        "from": {
+          "nodeId": "option-2",
+          "valueIndex": 1,
+          "portIndex": 0
+        },
+        "to": {
+          "nodeId": "option-4",
+          "valueIndex": 1,
+          "portIndex": 0
+        }
+      },
+      {
+        "id": "conn-4",
+        "type": "default",
+        "from": {
+          "nodeId": "option-3",
+          "valueIndex": 1,
+          "portIndex": 0
+        },
+        "to": {
+          "nodeId": "suboption-5",
+          "valueIndex": 0,
+          "portIndex": 0
+        }
+      },
+      {
+        "id": "conn-5",
+        "type": "dependent",
+        "from": {
+          "nodeId": "option-2",
+          "valueIndex": 0,
+          "portIndex": 0
+        },
+        "to": {
+          "nodeId": "suboption-5",
+          "valueIndex": "node",
+          "portIndex": 0
+        }
+      },
+      {
+        "id": "conn-6",
+        "type": "default",
+        "from": {
+          "nodeId": "option-1",
+          "valueIndex": 2,
+          "portIndex": 0
+        },
+        "to": {
+          "nodeId": "option-3",
+          "valueIndex": 2,
+          "portIndex": 1
+        }
+      },
+      {
+        "id": "conn-7",
+        "type": "default",
+        "from": {
+          "nodeId": "option-9",
+          "valueIndex": 0,
+          "portIndex": 0
+        },
+        "to": {
+          "nodeId": "option-3",
+          "valueIndex": 2,
+          "portIndex": 1
+        }
+      }
+    ],
+    "nodeIdCounter": 6,
+    "groupIdCounter": 2,
+    "connectionIdCounter": 8
+  },
+  "Locations": [
+    {
+      "Code": "F",
+      "DisplayName": "Front"
+    },
+    {
+      "Code": "R",
+      "DisplayName": "Rear"
+    },
+    {
+      "Code": "G",
+      "DisplayName": "Garage"
+    },
+    {
+      "Code": "I",
+      "DisplayName": "Interior"
+    }
+  ]
+}

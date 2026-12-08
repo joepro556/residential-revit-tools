@@ -1,0 +1,47 @@
+# Pass 3b scenario against registry_layout.json (5 nodes, 1 group, 7 stored connections).
+expect-nodes 5
+add option 700 900
+expect-nodes 6
+expect NEW-OPTION code "NEW-OPTION"
+edit NEW-OPTION code=ELC-OUTLETS desc=Outlet_package cat=ELC req=true isbase=true base=1 loc=R values=Std:1,Plus:2,Max
+expect ELC-OUTLETS required true
+expect ELC-OUTLETS location "R"
+print ELC-OUTLETS
+dupbelow ELC-OUTLETS
+expect-nodes 7
+expect ELC-OUTLETS2 code "ELC-OUTLETS2"
+dup STR-PLAN
+expect-nodes 8
+expect STR-PLAN-COPY code "STR-PLAN-COPY"
+required STR-PLAN
+expect STR-PLAN required true
+# CAB-KIT inherits its location from STR-ELEV (dependent) -> bump is a no-op
+loc CAB-KIT 1
+expect CAB-KIT location "F"
+# STR-PLAN starts at I; +1 wraps to F
+loc STR-PLAN 1
+expect STR-PLAN location "F"
+# STR-ELEV value A has 2 output ports; conn-2 (AND) hangs off port 1 -> removing the port drops it
+expect-connections 7
+port STR-ELEV 0 out -
+expect-connections 6
+port STR-ELEV 0 out +
+port STR-ELEV 1 in +
+group STR-ELEV,STR-PLAN
+expect-groups 2
+groupedit NEW-GROUP code=SHELL-2 value=Shell_B
+# deleting CAB-KIT drops conn-1, conn-4, conn-6 and the dangling conn-7 (4 of the remaining 6)
+delete-node CAB-KIT
+expect-nodes 7
+expect-connections 2
+categories STR:Structural,CAB:Cabinetry,ELC:Electrical,XYZ:Custom
+locations F=Front,R=Rear,G=Garage,I=Inside
+delete-group SHELL-2
+expect-groups 1
+undo
+expect-groups 2
+undo
+undo
+undo
+expect-nodes 8
+expect-connections 6

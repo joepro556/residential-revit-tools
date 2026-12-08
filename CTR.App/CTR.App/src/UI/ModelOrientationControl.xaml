@@ -1,0 +1,58 @@
+<UserControl x:Class="CTR.App.UI.ModelOrientationControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI"
+             FontSize="12">
+
+    <!-- Standard / Linear + Reverse over an N/E/S/W compass with the live
+         orientation-sprite preview at the centre. RadioButtons rely on parent
+         grouping (no GroupName) so two instances never interfere. -->
+    <StackPanel HorizontalAlignment="Center">
+
+        <!-- Plan style + Reverse -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8">
+            <StackPanel>
+                <RadioButton x:Name="StandardPlan" Content="Standard Plan" Tag="standard"
+                             Margin="0,0,0,6" Checked="Plan_Checked"/>
+                <RadioButton x:Name="LinearPlan"   Content="Linear Plan"   Tag="linear"
+                             Checked="Plan_Checked"/>
+            </StackPanel>
+            <Button x:Name="ReverseButton" Content="Reverse"
+                    VerticalAlignment="Center" Margin="16,0,0,0"
+                    MinWidth="80" Padding="12,4" Click="Reverse_Click"/>
+        </StackPanel>
+
+        <!-- Compass: N top, W left, E right, S bottom, sprite centre -->
+        <Grid HorizontalAlignment="Center" Margin="0,4,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <RadioButton x:Name="FrontN" Grid.Row="0" Grid.Column="1"
+                         Content="N" Tag="N"
+                         HorizontalAlignment="Center" Margin="0,0,0,2"
+                         Checked="Front_Checked"/>
+            <RadioButton x:Name="FrontW" Grid.Row="1" Grid.Column="0"
+                         Content="W" Tag="W"
+                         VerticalAlignment="Center" Margin="0,0,2,0"
+                         Checked="Front_Checked"/>
+            <Image       x:Name="SpriteImage" Grid.Row="1" Grid.Column="1"
+                         Width="172" Height="172" Stretch="Uniform"/>
+            <RadioButton x:Name="FrontE" Grid.Row="1" Grid.Column="2"
+                         Content="E" Tag="E"
+                         VerticalAlignment="Center" Margin="2,0,0,0"
+                         Checked="Front_Checked"/>
+            <RadioButton x:Name="FrontS" Grid.Row="2" Grid.Column="1"
+                         Content="S" Tag="S"
+                         HorizontalAlignment="Center" Margin="0,2,0,0"
+                         Checked="Front_Checked"/>
+        </Grid>
+    </StackPanel>
+</UserControl>

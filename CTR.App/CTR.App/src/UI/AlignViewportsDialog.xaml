@@ -1,0 +1,119 @@
+<Window x:Class="CTR.App.UI.AlignViewportsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Align Viewports"
+        Height="620" Width="680"
+        MinHeight="400" MinWidth="520"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="Padding"  Value="12,4" />
+            <Setter Property="Margin"   Value="6,0,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Reference -->
+        <Border Grid.Row="0" Background="#EEF7FA" BorderBrush="#0097BC" BorderThickness="3,0,0,0"
+                Padding="8,6" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="Align to" Foreground="#555" FontSize="11" />
+                <TextBlock x:Name="ReferenceText" FontWeight="SemiBold" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- Mode -->
+        <StackPanel Grid.Row="1" Margin="0,0,0,8">
+            <RadioButton x:Name="ModelModeRadio" GroupName="Mode" IsChecked="True"
+                         Checked="Mode_Changed"
+                         Content="Same model position — the model lines up on every sheet (plans stack exactly)" />
+            <RadioButton x:Name="BoxModeRadio" GroupName="Mode" Margin="0,4,0,0"
+                         Checked="Mode_Changed"
+                         Content="Same viewport centre — any view type, including legends and drafting views" />
+        </StackPanel>
+
+        <!-- Filter -->
+        <Grid Grid.Row="2" Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Filter:" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBox Grid.Column="1" x:Name="FilterBox" Height="24"
+                     VerticalContentAlignment="Center" TextChanged="FilterBox_TextChanged" />
+        </Grid>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,4,0,4">
+            <Button Content="Tick Matching" Width="100" Height="22" Margin="0,0,6,0"
+                    Click="TickMatching_Click"
+                    ToolTip="Tick every viewport on another sheet with the same view type, scale and orientation as the reference." />
+            <Button Content="Select All"  Width="90" Height="22" Margin="0,0,6,0" Click="SelectAll_Click" />
+            <Button Content="Select None" Width="90" Height="22" Margin="0" Click="SelectNone_Click" />
+            <TextBlock x:Name="CountText" VerticalAlignment="Center" Foreground="#666"
+                       FontSize="11" Margin="14,0,0,0" />
+        </StackPanel>
+
+        <!-- Viewports -->
+        <Border Grid.Row="4" BorderBrush="#CCCCCC" BorderThickness="1" Background="White">
+            <ListBox x:Name="Items" BorderThickness="0" HorizontalContentAlignment="Stretch"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="2,1" IsEnabled="{Binding IsEnabled}" ToolTip="{Binding Note}"
+                              ToolTipService.ShowOnDisabled="True">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="70" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="60" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding Sheet}" Margin="4,0,0,0"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding View}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Note}" Foreground="#B05A00" FontSize="10.5"
+                                           TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding NoteVisibility}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="3" Text="{Binding Kind}" Foreground="#666"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="{Binding ScaleText}" Foreground="#666"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <!-- Extras -->
+        <StackPanel Grid.Row="5" Margin="0,10,0,0">
+            <CheckBox x:Name="CropCheck" Margin="0,0,0,4"
+                      Content="Also copy the reference crop region (same size as well as position)"
+                      ToolTip="Gives each ticked view the reference view's crop extent (or its non-rectangular shape). Views whose crop follows a scope box are left alone. Each view keeps its own depth / view range." />
+            <CheckBox x:Name="TitleCheck"
+                      Content="Also match the view title position and line length" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Align" IsDefault="True" Click="Ok_Click" />
+            <Button Content="Cancel" IsCancel="True" />
+        </StackPanel>
+    </Grid>
+</Window>

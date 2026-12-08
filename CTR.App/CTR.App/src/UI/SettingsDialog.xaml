@@ -1,0 +1,82 @@
+<Window x:Class="CTR.App.UI.SettingsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CT | Revit Settings"
+        Width="700" Height="500"
+        MinWidth="700" MinHeight="500"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="MutedBrush"     Color="#666666" />
+        <SolidColorBrush x:Key="BorderBrush"    Color="#D0D0D0" />
+        <SolidColorBrush x:Key="SidebarBg"      Color="#F5F5F5" />
+        <SolidColorBrush x:Key="OverrideBrush" Color="#A0CE67" />
+
+        <Style x:Key="CategoryItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Cursor"  Value="Hand" />
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="Padding"  Value="12,4" />
+            <Setter Property="Margin"   Value="6,0,0,0" />
+        </Style>
+
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin"   Value="0,0,0,12" />
+            <Setter Property="Padding"  Value="8,6,8,6" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Main: sidebar + content -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="160" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ListBox Grid.Column="0"
+                     x:Name="CategoryList"
+                     BorderThickness="0,0,1,0"
+                     BorderBrush="{StaticResource BorderBrush}"
+                     Background="{StaticResource SidebarBg}"
+                     Padding="0,4,0,4"
+                     FontSize="12"
+                     ItemContainerStyle="{StaticResource CategoryItemStyle}"
+                     SelectionChanged="CategoryList_SelectionChanged" />
+
+            <ScrollViewer Grid.Column="1"
+                          VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="ContentPanel"
+                            Margin="16,12,16,12" />
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Footer -->
+        <Border Grid.Row="1"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{StaticResource BorderBrush}"
+                Padding="12,8">
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+                <Button Content="Save &amp; Close"
+                        IsDefault="True"
+                        Click="SaveAndClose_Click" />
+                <Button Content="Cancel"
+                        IsCancel="True"
+                        Click="Cancel_Click" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

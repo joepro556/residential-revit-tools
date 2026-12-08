@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTR Logic Graph</title>
+
+    <!-- Shared chrome -->
+    <link rel="stylesheet" href="common.css">
+
+    <!-- Per-tab CSS (loaded eagerly; per-tab rules use tab-specific classes
+         so cross-tab collisions are limited. Phase 5 may switch to dynamic
+         load on tab activation if collisions surface.) -->
+    <link rel="stylesheet" href="option_graph_editor.css">
+    <link rel="stylesheet" href="logic_tree.css">
+    <link rel="stylesheet" href="database_manager.css">
+
+    <!-- Third-party deps (Graph Visualizer needs elkjs for auto-layout) -->
+    <script src="https://cdn.jsdelivr.net/npm/elkjs@0.9.3/lib/elk.bundled.js"></script>
+
+    <!-- Shared helpers (theme init runs immediately) -->
+    <script src="common.js"></script>
+    <script src="shared_cache.js"></script>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-screen">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Loading...</div>
+</div>
+
+<!-- Main Application -->
+<div id="app" class="app-container" style="display: none;">
+
+    <!-- Shared Tab Navigation -->
+    <div class="tab-bar">
+        <button class="tab-button" data-target-tab="graph" onclick="App.activateTab('graph')">
+            🔗 Graph Visualizer
+            <span class="dirty-badge" data-dirty-for="graph" hidden></span>
+        </button>
+        <button class="tab-button" data-target-tab="tree" onclick="App.activateTab('tree')">
+            🌳 Logic Tree
+            <span class="dirty-badge" data-dirty-for="tree" hidden></span>
+        </button>
+        <button class="tab-button" data-target-tab="database" onclick="App.activateTab('database')">
+            📊 Database Manager
+            <span class="dirty-badge" data-dirty-for="database" hidden></span>
+        </button>
+        <div class="tab-spacer"></div>
+
+        <!-- Help icon (global; opens active tab's help modal, currently Graph Visualizer only) -->
+        <button class="help-icon-btn" onclick="if(typeof showHelpModal==='function')showHelpModal()" title="Help (F1)">?</button>
+
+        <div class="theme-toggle">
+            <span class="theme-icon">&#9728;&#65039;</span>
+            <div class="theme-toggle-switch" onclick="toggleTheme()"></div>
+            <span class="theme-icon">&#127769;</span>
+        </div>
+    </div>
+
+    <!-- ====================================================================
+         TAB: Graph Visualizer
+         ==================================================================== -->
+    <section data-tab="graph" class="tab-content" hidden>
+        <!-- Main Content Container -->
+        <div class="content-wrapper">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <div class="sidebar-header">
+                    <h1>Logic Graph</h1>
+                    <span>v6.0</span>
+                </div>
+
+                <div class="sidebar-section" id="section-add-nodes">
+                    <div class="sidebar-section-header" onclick="toggleSidebarSection('section-add-nodes')">
+                        <h3>Add Nodes</h3>
+                        <span class="sidebar-section-chevron">&#9660;</span>
+                    </div>
+                    <div class="sidebar-section-body">
+                        <button class="node-button option" onclick="addOptionNode()">
+                            <span class="node-icon">○</span>
+                            Option Node
+                        </button>
+                        <button class="node-button suboption" onclick="addSubOptionNode()">
+                            <span class="node-icon">◇</span>
+                            SubOption Node
+                        </button>
+                        <button class="node-button group" onclick="addGroupNode()">
+                            <span class="node-icon">▢</span>
+                            Group Container
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sidebar-section collapsed" id="section-legend">
+                    <div class="sidebar-section-header" onclick="toggleSidebarSection('section-legend')">
+                        <h3>Legend</h3>
+                        <span class="sidebar-section-chevron">&#9660;</span>
+                    </div>
+                    <div class="sidebar-section-body">
+                        <div class="legend-item"><div class="legend-line default"></div><span>Default Connection</span></div>
+                        <div class="legend-item"><div class="legend-line and"></div><span>AND Logic (all required)</span></div>
+                        <div class="legend-item"><div class="legend-line or"></div><span>OR Logic (any of)</span></div>
+                        <div class="legend-item"><div class="legend-line dependent"></div><span>Dependent Connection</span></div>
+                        <div class="legend-item"><div class="legend-line node-level"></div><span>Node-to-Node (all values)</span></div>
+                        <div class="legend-item" style="margin-top: 8px;"><div class="legend-node required"></div><span>Required (manual)</span></div>
+                        <div class="legend-item"><div class="legend-node dependent"></div><span>Dependent (from line)</span></div>
+                        <div class="legend-item"><div class="legend-node group"></div><span>Group Container</span></div>
+                        <div class="legend-item"><div class="legend-node" style="border: 2px solid #f97316;"></div><span>AND logic (from line)</span></div>
+                        <div class="legend-item"><div class="legend-node" style="border: 2px dashed #f97316;"></div><span>OR logic (from line)</span></div>
+                    </div>
+                </div>
+
+                <!-- Sidebar action buttons moved to bottom save-bar; Help moved to shell header -->
+            </div>
+
+            <!-- Main Content Area -->
+            <div class="main-content">
+                <!-- Toolbar -->
+                <div class="toolbar" id="toolbar">
+                    <div class="toolbar-section">
+                        <div class="toolbar-menu" id="file-menu">
+                            <button class="toolbar-btn toolbar-btn-icon" onclick="toggleFileMenu(event)" title="File operations">
+                                <svg class="hamburger-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                                    <line x1="4" y1="7" x2="20" y2="7"/>
+                                    <line x1="4" y1="12" x2="20" y2="12"/>
+                                    <line x1="4" y1="17" x2="20" y2="17"/>
+                                </svg>
+                            </button>
+                            <div class="toolbar-menu-dropdown" id="file-menu-dropdown" hidden>
+                                <button class="menu-item" onclick="menuImportJSON()">📂 Import JSON</button>
+                                <button class="menu-item" onclick="menuExportJSON()">📤 Export JSON</button>
+                                <div class="menu-separator"></div>
+                                <button class="menu-item" onclick="menuLoadFromModel()">📥 Load from Model</button>
+                                <button class="menu-item" onclick="menuSaveToModel()">💾 Save to Model</button>
+                                <div class="menu-separator"></div>
+                                <button class="menu-item danger" onclick="menuClearGraph()">✖ Clear Graph Data</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="toolbar-section" id="selection-tools">
+                        <button class="toolbar-btn" id="btn-copy" onclick="copySelectedNodes()" title="Copy (Ctrl+C)" disabled>📋 Copy</button>
+                        <button class="toolbar-btn" id="btn-paste" onclick="pasteNodes()" title="Paste (Ctrl+V)">📄 Paste</button>
+                        <button class="toolbar-btn danger" id="btn-delete" onclick="deleteSelectedNode()" title="Delete (Del)" disabled>🗑️ Delete</button>
+                    </div>
+                    <div class="toolbar-divider"></div>
+                    <div class="toolbar-section">
+                        <button class="toolbar-btn" id="btn-undo" onclick="undo()" title="Undo (Ctrl+Z)" disabled>↩️ Undo</button>
+                        <button class="toolbar-btn" id="btn-redo" onclick="redo()" title="Redo (Ctrl+Shift+Z)" disabled>↪️ Redo</button>
+                    </div>
+                    <div class="toolbar-divider"></div>
+                    <div class="toolbar-section">
+                        <button class="toolbar-btn" id="btn-edit" onclick="editSelectedNode()" title="Edit (Double-click)" disabled>✏️ Edit</button>
+                        <button class="toolbar-btn" id="btn-required" onclick="toggleRequired()" title="Toggle Required" disabled>⭐ Required</button>
+                        <button class="toolbar-btn" id="btn-permutate" onclick="permutateConnections()" title="Connect matching outputs to inputs across 2 nodes" disabled>🔗 Permutate</button>
+                        <button class="toolbar-btn" id="btn-duplicate" onclick="duplicateSelectedNode()" title="Duplicate" disabled>📑 Duplicate</button>
+                    </div>
+                    <div class="toolbar-divider"></div>
+                    <div class="toolbar-section">
+                        <button class="toolbar-btn" id="btn-group" onclick="groupSelectedNodes()" title="Group Selected (Ctrl+G)" disabled>📁 Group</button>
+                        <button class="toolbar-btn" id="btn-ungroup" onclick="ungroupSelectedNode()" title="Ungroup" disabled>📤 Ungroup</button>
+                    </div>
+                    <div class="toolbar-spacer"></div>
+                </div>
+
+                <!-- Graph Canvas -->
+                <div class="graph-canvas" id="graph-canvas">
+                    <div class="canvas-inner" id="canvas-inner">
+                        <svg class="connections-layer" id="connections-svg">
+                            <path id="preview-line" class="connection-line preview" d="" />
+                        </svg>
+                        <div id="marquee-selection" class="marquee-selection"></div>
+                    </div>
+
+                    <div class="canvas-controls">
+                        <button onclick="zoomIn()" title="Zoom In">+</button>
+                        <button onclick="zoomOut()" title="Zoom Out">−</button>
+                        <button onclick="resetView()" title="Zoom Extents (fit all nodes)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <!-- Four corner brackets forming a viewfinder square -->
+                                <!-- Top-left -->
+                                <path d="M3 8 V3 H8"/>
+                                <!-- Top-right -->
+                                <path d="M16 3 H21 V8"/>
+                                <!-- Bottom-right -->
+                                <path d="M21 16 V21 H16"/>
+                                <!-- Bottom-left -->
+                                <path d="M8 21 H3 V16"/>
+                            </svg>
+                        </button>
+                        <button onclick="autoLayout()" title="Auto Layout">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <!-- Wand stick (diagonal) -->
+                                <line x1="5" y1="19" x2="13" y2="11"/>
+                                <!-- Big sparkle at the wand tip -->
+                                <line x1="16" y1="3" x2="16" y2="7"/>
+                                <line x1="14" y1="5" x2="18" y2="5"/>
+                                <!-- Small sparkle to the right -->
+                                <line x1="20" y1="13" x2="20" y2="15"/>
+                                <line x1="19" y1="14" x2="21" y2="14"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="zoom-indicator">
+                        <span class="toolbar-status" id="toolbar-status"></span>
+                        <span id="import-indicator" style="display:none; color: var(--text-secondary); font-size: 11px; margin-left: 4px;">
+                            <span style="opacity:0.6;">📂</span> <span id="import-filename"></span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Sidebar - Option Tree View -->
+            <div class="right-sidebar collapsed" id="right-sidebar">
+                <div class="sidebar-collapsed-tab" onclick="toggleRightSidebar()" title="Show Option List">📊 LIST</div>
+                <div class="right-sidebar-header">
+                    <h2>Option List</h2>
+                    <button class="sidebar-toggle-btn" onclick="toggleRightSidebar()" title="Toggle Sidebar">◀</button>
+                </div>
+                <div class="right-sidebar-content" id="option-tree-content">
+                    <div class="tree-empty-state">
+                        <span>📊</span>
+                        <p>Add options to see them in the list</p>
+                    </div>
+                </div>
+                <div class="right-sidebar-footer">
+                    <button class="refresh-tree-btn" onclick="refreshOptionTree()">🔄 Refresh List</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Save bar lives in the shell; tab-specific extras below render only when this tab is active -->
+
+        <!-- Graph Visualizer modals -->
+        <div id="clipboard-indicator" class="clipboard-indicator"></div>
+
+        <div id="duplicate-modal" class="modal-overlay hidden" onclick="if(event.target === this) closeDuplicateModal()">
+            <div class="modal">
+                <h2>⚠️ Duplicate Codes Found</h2>
+                <div id="duplicate-content"></div>
+                <div class="modal-actions">
+                    <button class="cancel-btn" onclick="closeDuplicateModal()">Cancel</button>
+                    <button class="save-btn" onclick="exportAnyway()">Export Anyway</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="edit-modal" class="modal-overlay edit-flyout hidden">
+            <div class="modal">
+                <h2 id="modal-title">Edit Node</h2>
+                <div id="modal-content"></div>
+                <div class="modal-actions edit-flyout-actions">
+                    <button class="save-btn" onclick="editingGroup ? saveGroupModal() : saveModal()">Save</button>
+                    <button class="duplicate-btn" id="edit-duplicate-btn" onclick="duplicateFromEditor()" title="Save this node, then create a numbered copy directly below it">Duplicate</button>
+                    <button class="cancel-btn" onclick="closeModal()">Cancel</button>
+                </div>
+                <div class="edit-flyout-footnote">
+                    <button type="button" class="link-btn" id="edit-delete-btn" onclick="deleteCurrentNode()">Delete this node</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="connection-modal" class="modal-overlay hidden" onclick="if(event.target === this) closeConnectionModal()">
+            <div class="modal">
+                <h2>Edit Connection</h2>
+                <div id="connection-content">
+                    <div class="modal-field">
+                        <label>Connection Type</label>
+                        <div class="connection-type-selector" id="connection-type-selector">
+                            <div class="connection-type-option" data-type="default" onclick="selectConnectionType('default')">
+                                <div class="type-line default"></div>
+                                <span class="type-label">Default</span>
+                                <span class="type-desc">Standard connection</span>
+                            </div>
+                            <div class="connection-type-option" data-type="and" onclick="selectConnectionType('and')">
+                                <div class="type-line and"></div>
+                                <span class="type-label">AND</span>
+                                <span class="type-desc">All conditions required</span>
+                            </div>
+                            <div class="connection-type-option" data-type="or" onclick="selectConnectionType('or')">
+                                <div class="type-line or"></div>
+                                <span class="type-label">OR</span>
+                                <span class="type-desc">Any condition sufficient</span>
+                            </div>
+                            <div class="connection-type-option" data-type="dependent" onclick="selectConnectionType('dependent')">
+                                <div class="type-line dependent"></div>
+                                <span class="type-label">Dependent</span>
+                                <span class="type-desc">Auto-resolves from parent</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button class="delete-btn" onclick="deleteCurrentConnection()">Delete Connection</button>
+                    <div class="modal-actions-right">
+                        <button class="cancel-btn" onclick="closeConnectionModal()">Cancel</button>
+                        <button class="save-btn" onclick="saveConnectionModal()">Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="help-modal" class="modal-overlay hidden" onclick="if(event.target === this) closeHelpModal()">
+            <div class="modal help-modal">
+                <div class="help-modal-header">
+                    <h2>📖 Logic Graph Editor Help</h2>
+                    <button class="help-close-btn" onclick="closeHelpModal()">✕</button>
+                </div>
+                <div class="help-modal-content">
+                    <div class="help-section">
+                        <h3>🖱️ Mouse Controls</h3>
+                        <div class="help-grid">
+                            <div class="help-item"><strong>Left-click + drag</strong><span>Move nodes or groups</span></div>
+                            <div class="help-item"><strong>Right-click</strong><span>Open context menu</span></div>
+                            <div class="help-item"><strong>Double-click node</strong><span>Edit node properties</span></div>
+                            <div class="help-item"><strong>Click connection</strong><span>Change connection type</span></div>
+                            <div class="help-item"><strong>Drag from port</strong><span>Create new connection</span></div>
+                            <div class="help-item"><strong>Scroll wheel</strong><span>Zoom in/out</span></div>
+                            <div class="help-item"><strong>Middle-click + drag</strong><span>Pan canvas</span></div>
+                            <div class="help-item"><strong>Drag on empty canvas</strong><span>Marquee select nodes</span></div>
+                        </div>
+                    </div>
+                    <div class="help-section">
+                        <h3>⌨️ Keyboard Shortcuts</h3>
+                        <div class="help-grid">
+                            <div class="help-item"><strong>Ctrl + C</strong><span>Copy selected nodes</span></div>
+                            <div class="help-item"><strong>Ctrl + V</strong><span>Paste nodes</span></div>
+                            <div class="help-item"><strong>Ctrl + G</strong><span>Group selected nodes</span></div>
+                            <div class="help-item"><strong>Delete / Backspace</strong><span>Delete selection</span></div>
+                            <div class="help-item"><strong>Ctrl + Z</strong><span>Undo last action</span></div>
+                            <div class="help-item"><strong>Ctrl + Shift + Z</strong><span>Redo last action</span></div>
+                            <div class="help-item"><strong>Escape</strong><span>Cancel / Close modal</span></div>
+                            <div class="help-item"><strong>F1</strong><span>Show this help</span></div>
+                        </div>
+                    </div>
+                    <div class="help-section">
+                        <h3>🎯 Selection</h3>
+                        <div class="help-grid">
+                            <div class="help-item"><strong>Shift + click</strong><span>Add/remove from selection</span></div>
+                            <div class="help-item"><strong>Ctrl + click</strong><span>Add/remove from selection</span></div>
+                            <div class="help-item"><strong>Drag box on canvas</strong><span>Select multiple nodes</span></div>
+                        </div>
+                    </div>
+                    <div class="help-section">
+                        <h3>🔌 Ports & Connections</h3>
+                        <div class="help-grid">
+                            <div class="help-item"><strong>+ / - buttons</strong><span>Add/remove ports on a value</span></div>
+                            <div class="help-item"><strong>Drag port to port</strong><span>Create connection</span></div>
+                            <div class="help-item"><strong>Click connection line</strong><span>Edit connection type</span></div>
+                            <div class="help-item"><strong>Permutate (2 nodes)</strong><span>Auto-connect matching values</span></div>
+                            <div class="help-item"><strong>Drag near port</strong><span>Magnetic snap to nearest input</span></div>
+                        </div>
+                    </div>
+                    <div class="help-section">
+                        <h3>🔗 Connection Types</h3>
+                        <div class="help-grid connections-help">
+                            <div class="help-item"><div class="conn-sample default"></div><strong>Default</strong><span>Standard dependency</span></div>
+                            <div class="help-item"><div class="conn-sample and"></div><strong>AND</strong><span>All inputs required</span></div>
+                            <div class="help-item"><div class="conn-sample or"></div><strong>OR</strong><span>Any input sufficient</span></div>
+                            <div class="help-item"><div class="conn-sample dependent"></div><strong>Dependent</strong><span>Auto-resolve from parent</span></div>
+                        </div>
+                    </div>
+                    <div class="help-section">
+                        <h3>📍 Option Location</h3>
+                        <p style="font-size: 11px; color: var(--text-tertiary); margin: 4px 0 8px 0;">
+                            Each Option carries a Location tag (F/R/G/I) that tells the
+                            Generate Containers tool which side of the home its container
+                            belongs on. The actual compass direction depends on the
+                            <strong>Model Orientation</strong> set in pyRevit Settings
+                            (front-faces direction and garage handing).
+                        </p>
+                        <div class="help-grid">
+                            <div class="help-item"><strong>F — Front</strong><span>Front side of the home (matches "Front Faces" in Settings)</span></div>
+                            <div class="help-item"><strong>R — Rear</strong><span>Opposite of Front</span></div>
+                            <div class="help-item"><strong>G — Garage</strong><span>Garage side (matches "Garage Handing" in Settings)</span></div>
+                            <div class="help-item"><strong>I — Interior</strong><span>Opposite of Garage</span></div>
+                            <div class="help-item"><strong>Click ▲ / ▼</strong><span>Cycle through F → R → G → I on a node</span></div>
+                            <div class="help-item"><strong>Inherited (gray)</strong><span>Dependent nodes inherit Location from their parent automatically</span></div>
+                        </div>
+                    </div>
+                    <div class="help-section">
+                        <h3>📁 Groups</h3>
+                        <div class="help-grid">
+                            <div class="help-item"><strong>Create group</strong><span>Select nodes → Ctrl+G or toolbar</span></div>
+                            <div class="help-item"><strong>Resize group</strong><span>Drag corner/edge handles</span></div>
+                            <div class="help-item"><strong>Move group</strong><span>Drag header (moves all nodes inside)</span></div>
+                            <div class="help-item"><strong>Edit group</strong><span>Double-click group header</span></div>
+                        </div>
+                    </div>
+                    <div class="help-section">
+                        <h3>💡 Tips</h3>
+                        <ul class="help-tips">
+                            <li>Nodes automatically join groups when moved inside them</li>
+                            <li>Use the tree view in the sidebar to see the logic hierarchy</li>
+                            <li>Orange borders indicate AND/OR logic applied to a node</li>
+                            <li>Dashed borders indicate dependent or OR relationships</li>
+                            <li>Save your work frequently using the Save JSON button</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="context-menu" class="context-menu hidden"></div>
+        <input type="file" id="file-input" accept=".json" style="display: none;" onchange="handleFileImport(event)">
+    </section>
+
+    <!-- ====================================================================
+         TAB: Logic Tree
+         ==================================================================== -->
+    <section data-tab="tree" class="tab-content" hidden>
+        <div class="tree-main">
+            <!-- Left Panel: Available Options -->
+            <div class="panel available-panel">
+                <div class="panel-header">
+                    <h3>Available Options</h3>
+                    <div class="panel-actions">
+                        <button class="btn-sm btn-add-option" onclick="openCreateModal()">+ Option</button>
+                        <button class="btn-sm btn-add-suboption" onclick="openCreateSubOptionModal()">+ Sub</button>
+                    </div>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="tree-search-input" placeholder="Search options..." oninput="filterAvailable(this.value)">
+                </div>
+                <div class="available-list" id="available-list"></div>
+            </div>
+
+            <!-- Resize Handle -->
+            <div class="resize-handle" id="resize-handle"></div>
+
+            <!-- Right Panel: Dependency Tree -->
+            <div class="panel tree-panel">
+                <div class="panel-header">
+                    <h3>Dependency Tree</h3>
+                    <div class="panel-actions">
+                        <button class="btn-sm" onclick="expandAll()">Expand All</button>
+                        <button class="btn-sm" onclick="collapseAll()">Collapse All</button>
+                    </div>
+                </div>
+                <div class="parent-indicator" id="parent-indicator">
+                    <span>Adding children to: <strong id="parent-label"></strong></span>
+                    <button class="clear-btn" onclick="clearParentSelection()" title="Clear selection">&times;</button>
+                </div>
+                <div class="tree-content" id="tree-content"></div>
+            </div>
+        </div>
+
+        <!-- Save bar lives in the shell -->
+
+        <!-- Logic Tree modals -->
+        <div id="tree-edit-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeEditModal()">
+            <div class="modal">
+                <h2 id="tree-modal-title">Edit Option</h2>
+                <div id="tree-modal-content"></div>
+                <div class="modal-actions">
+                    <div class="delete-side">
+                        <button class="btn-danger" id="tree-modal-delete-btn" onclick="deleteCurrentOption()">Delete</button>
+                    </div>
+                    <button class="btn-secondary" onclick="closeEditModal()">Cancel</button>
+                    <button class="btn-primary" onclick="saveEditModal()">Save</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="required-value-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeRequiredValuePicker()">
+            <div class="modal" style="width:320px;">
+                <h2 id="required-value-title">Which value is required?</h2>
+                <div id="required-value-list" class="required-value-list"></div>
+                <div class="modal-actions">
+                    <button class="btn-secondary" onclick="closeRequiredValuePicker()">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB: Database Manager
+         ==================================================================== -->
+    <section data-tab="database" class="tab-content" hidden>
+        <div class="main-grid">
+            <!-- TOP ROW -->
+            <div class="top-row">
+                <!-- Tables Panel (Left Sidebar) -->
+                <div class="panel tables-panel">
+                    <div class="panel-header">
+                        <h3>Tables</h3>
+                        <div class="panel-actions">
+                            <button class="icon-btn" onclick="showCreateTableDialog()" title="New Table">
+                                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8">
+                                    <line x1="7" y1="2" x2="7" y2="12"/>
+                                    <line x1="2" y1="7" x2="12" y2="7"/>
+                                </svg>
+                            </button>
+                            <button class="icon-btn" onclick="refreshTables()" title="Refresh">
+                                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M1.5 7a5.5 5.5 0 019.36-3.89M12.5 7a5.5 5.5 0 01-9.36 3.89"/>
+                                    <polyline points="11 1 11 4 8 4"/>
+                                    <polyline points="3 13 3 10 6 10"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="panel-search">
+                        <input type="text" id="table-search" placeholder="Filter tables..." oninput="filterTables(this.value)">
+                    </div>
+                    <div class="table-list" id="table-list"></div>
+                </div>
+
+                <!-- Table Editor (Main Area) -->
+                <div class="panel editor-panel">
+                    <div class="panel-header">
+                        <h3 id="editor-title">Table Editor</h3>
+                        <div class="panel-actions" id="editor-actions" style="display: none;">
+                            <button class="icon-btn" onclick="addColumn()" title="Add Column">
+                                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <rect x="1" y="1" width="12" height="12" rx="1"/>
+                                    <line x1="7" y1="4" x2="7" y2="10"/>
+                                    <line x1="4" y1="7" x2="10" y2="7"/>
+                                </svg>
+                                <span>Column</span>
+                            </button>
+                            <button class="icon-btn" onclick="addRow()" title="Add Row">
+                                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <rect x="1" y="1" width="12" height="12" rx="1"/>
+                                    <line x1="7" y1="4" x2="7" y2="10"/>
+                                    <line x1="4" y1="7" x2="10" y2="7"/>
+                                </svg>
+                                <span>Row</span>
+                            </button>
+                            <div class="action-divider"></div>
+                            <button class="icon-btn danger" onclick="deleteSelectedRows()" id="btn-delete-rows" disabled title="Delete Selected Rows">
+                                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <rect x="1" y="1" width="12" height="12" rx="1"/>
+                                    <line x1="4" y1="7" x2="10" y2="7"/>
+                                </svg>
+                                <span>Row</span>
+                            </button>
+                            <button class="icon-btn danger" onclick="showDeleteColumnMenu()" id="btn-delete-col" title="Delete Column">
+                                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <rect x="1" y="1" width="12" height="12" rx="1"/>
+                                    <line x1="4" y1="7" x2="10" y2="7"/>
+                                </svg>
+                                <span>Column</span>
+                            </button>
+                            <div class="action-divider"></div>
+                            <button class="icon-btn" onclick="saveTable()" title="Refresh Table">
+                                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M1.5 7a5.5 5.5 0 019.36-3.89M12.5 7a5.5 5.5 0 01-9.36 3.89"/>
+                                    <polyline points="11 1 11 4 8 4"/>
+                                    <polyline points="3 13 3 10 6 10"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="editor-toolbar" id="editor-toolbar" style="display: none;">
+                        <div class="toolbar-info">
+                            <span id="row-count">0 rows</span>
+                            <span class="toolbar-sep">|</span>
+                            <span id="col-count">0 columns</span>
+                            <span class="toolbar-sep">|</span>
+                            <span id="selected-count">0 selected</span>
+                        </div>
+                        <div class="toolbar-actions">
+                            <input type="text" id="quick-filter" placeholder="Quick filter..." class="toolbar-input" oninput="quickFilterRows(this.value)">
+                        </div>
+                    </div>
+                    <div class="editor-content" id="editor-content">
+                        <div class="empty-state">
+                            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4">
+                                <rect x="6" y="6" width="36" height="36" rx="4"/>
+                                <line x1="6" y1="16" x2="42" y2="16"/>
+                                <line x1="6" y1="26" x2="42" y2="26"/>
+                                <line x1="6" y1="36" x2="42" y2="36"/>
+                                <line x1="18" y1="6" x2="18" y2="42"/>
+                                <line x1="30" y1="6" x2="30" y2="42"/>
+                            </svg>
+                            <h2>No Table Selected</h2>
+                            <p>Select a table from the sidebar or connect to a database to get started</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resizable Divider -->
+            <div class="row-divider" id="row-divider">
+                <div class="divider-handle"></div>
+            </div>
+
+            <!-- BOTTOM ROW -->
+            <div class="bottom-row">
+                <!-- Node Generator Panel -->
+                <div class="panel generator-panel">
+                    <div class="panel-header">
+                        <h3>Node Generator</h3>
+                        <div class="panel-actions">
+                            <button class="btn-sm btn-secondary" onclick="addAllTableRows()" id="btn-add-all" disabled>Add All Rows</button>
+                            <button class="btn-sm btn-primary" onclick="generateNode()" id="btn-generate" disabled>Generate</button>
+                        </div>
+                    </div>
+                    <div class="generator-content" id="generator-content">
+                        <div class="generator-layout">
+                            <div class="field-picker">
+                                <div class="picker-controls">
+                                    <div class="picker-select-group">
+                                        <label>Table</label>
+                                        <select id="gen-table-select" onchange="loadGeneratorFields()">
+                                            <option value="">Choose table...</option>
+                                        </select>
+                                    </div>
+                                    <div class="picker-select-group">
+                                        <label>Record</label>
+                                        <select id="gen-record-select" onchange="loadRecordValues()" disabled>
+                                            <option value="">Choose record...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="field-list" id="gen-field-list">
+                                    <div class="empty-hint">Select a table and record to preview data</div>
+                                </div>
+                                <button class="btn-sm btn-accent" onclick="addRowToNode()" id="btn-add-row" disabled>Add Record</button>
+                            </div>
+                            <div class="node-preview-area">
+                                <div class="preview-header">
+                                    <label>Node Title</label>
+                                    <input type="text" id="node-title-input" placeholder="Enter node title..." oninput="updateNodePreview()">
+                                </div>
+                                <div class="node-fields-list" id="node-fields-list">
+                                    <div class="empty-hint">Add fields from the left to build your node</div>
+                                </div>
+                                <div class="preview-actions">
+                                    <button class="btn-sm btn-ghost" onclick="clearNodeBuilder()">Clear All</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Node Templates Panel -->
+                <div class="panel templates-panel">
+                    <div class="panel-header">
+                        <h3>Node Templates</h3>
+                        <div class="panel-actions">
+                            <button class="btn-sm btn-accent" onclick="pushToVisualizer()" id="btn-push-visualizer" disabled>
+                                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-right:4px;">
+                                    <path d="M1 6h8M7 3l3 3-3 3"/>
+                                </svg>
+                                Push to Visualizer
+                            </button>
+                        </div>
+                    </div>
+                    <div class="templates-content" id="templates-content">
+                        <div class="empty-hint">No templates yet. Use the Node Generator to create templates.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Database Manager modals -->
+        <div class="modal-overlay" id="connection-dialog" style="display: none;">
+            <div class="modal-dialog">
+                <div class="modal-header">
+                    <h2>Database Connection</h2>
+                    <button class="modal-close" onclick="closeDialog('connection-dialog')">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="db-host">Host</label>
+                        <input type="text" id="db-host" value="localhost" placeholder="localhost">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group flex-2">
+                            <label for="db-port">Port</label>
+                            <input type="number" id="db-port" value="3306" placeholder="3306">
+                        </div>
+                        <div class="form-group flex-3">
+                            <label for="db-name">Database</label>
+                            <input type="text" id="db-name" placeholder="my_database">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="db-user">Username</label>
+                        <input type="text" id="db-user" placeholder="root">
+                    </div>
+                    <div class="form-group">
+                        <label for="db-pass">Password</label>
+                        <input type="password" id="db-pass" placeholder="Enter password">
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" id="db-save-creds" checked>
+                        <label for="db-save-creds">Remember credentials</label>
+                    </div>
+                    <div class="connection-status" id="dialog-status" style="display: none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-ghost" onclick="closeDialog('connection-dialog')">Cancel</button>
+                    <button class="btn-secondary" onclick="testConnection()">Test Connection</button>
+                    <button class="btn-primary" onclick="connectToDatabase()">Connect</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="create-table-dialog" style="display: none;">
+            <div class="modal-dialog">
+                <div class="modal-header">
+                    <h2>Create Table</h2>
+                    <button class="modal-close" onclick="closeDialog('create-table-dialog')">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="new-table-name">Table Name</label>
+                        <input type="text" id="new-table-name" placeholder="e.g. wall_types">
+                        <span class="form-hint">Use lowercase with underscores. No spaces.</span>
+                    </div>
+                    <div class="column-builder" id="column-builder">
+                        <label>Columns</label>
+                        <div class="column-builder-header">
+                            <span class="col-hdr-name">Name</span>
+                            <span class="col-hdr-type">Type</span>
+                            <span class="col-hdr-null">Nullable</span>
+                            <span class="col-hdr-key">Key</span>
+                            <span class="col-hdr-action"></span>
+                        </div>
+                        <div class="column-builder-row locked">
+                            <input type="text" value="id" disabled>
+                            <select disabled><option>INT AUTO_INCREMENT</option></select>
+                            <input type="checkbox" disabled>
+                            <select disabled><option>PRIMARY KEY</option></select>
+                            <span class="lock-icon" title="Primary key is required">&#128274;</span>
+                        </div>
+                        <div id="column-rows"></div>
+                        <button class="btn-sm btn-ghost" onclick="addColumnRow()">+ Add Column</button>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-ghost" onclick="closeDialog('create-table-dialog')">Cancel</button>
+                    <button class="btn-primary" onclick="createTable()">Create Table</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="add-column-dialog" style="display: none;">
+            <div class="modal-dialog modal-sm">
+                <div class="modal-header">
+                    <h2 id="column-dialog-title">Add Column</h2>
+                    <button class="modal-close" onclick="closeDialog('add-column-dialog')">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="col-name">Column Name</label>
+                        <input type="text" id="col-name" placeholder="e.g. description">
+                    </div>
+                    <div class="form-group">
+                        <label for="col-type">Data Type</label>
+                        <select id="col-type">
+                            <option value="VARCHAR(255)">VARCHAR(255)</option>
+                            <option value="TEXT">TEXT</option>
+                            <option value="INT">INT</option>
+                            <option value="BIGINT">BIGINT</option>
+                            <option value="DECIMAL(10,2)">DECIMAL(10,2)</option>
+                            <option value="FLOAT">FLOAT</option>
+                            <option value="DOUBLE">DOUBLE</option>
+                            <option value="BOOLEAN">BOOLEAN</option>
+                            <option value="DATE">DATE</option>
+                            <option value="DATETIME">DATETIME</option>
+                            <option value="TIMESTAMP">TIMESTAMP</option>
+                            <option value="JSON">JSON</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-check">
+                            <input type="checkbox" id="col-nullable" checked>
+                            <label for="col-nullable">Nullable</label>
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label for="col-default">Default Value</label>
+                            <input type="text" id="col-default" placeholder="NULL">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-ghost" onclick="closeDialog('add-column-dialog')">Cancel</button>
+                    <button class="btn-primary" onclick="confirmAddColumn()">Add Column</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="confirm-dialog" style="display: none;">
+            <div class="modal-dialog modal-sm">
+                <div class="modal-header">
+                    <h2 id="confirm-title">Confirm</h2>
+                    <button class="modal-close" onclick="closeDialog('confirm-dialog')">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p id="confirm-message"></p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-ghost" onclick="closeDialog('confirm-dialog')">Cancel</button>
+                    <button class="btn-danger" id="confirm-action-btn">Confirm</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="column-picker-dialog" style="display: none;">
+            <div class="modal-dialog modal-sm">
+                <div class="modal-header">
+                    <h2>Select Columns to Include</h2>
+                    <button class="modal-close" onclick="closeDialog('column-picker-dialog')">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p class="picker-description" id="picker-description"></p>
+                    <div class="picker-select-all">
+                        <input type="checkbox" id="picker-select-all" checked onchange="toggleAllPickerColumns(this.checked)">
+                        <label for="picker-select-all"><strong>Select All</strong></label>
+                    </div>
+                    <div class="column-picker-list" id="column-picker-list"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-ghost" onclick="closeDialog('column-picker-dialog')">Cancel</button>
+                    <button class="btn-primary" id="btn-confirm-add-all" onclick="confirmAddAllRows()">Add All Rows</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="generate-node-dialog" style="display: none;">
+            <div class="modal-dialog modal-sm">
+                <div class="modal-header">
+                    <h2>Generate Node</h2>
+                    <button class="modal-close" onclick="closeDialog('generate-node-dialog')">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="gen-node-name">Node Name</label>
+                        <input type="text" id="gen-node-name" placeholder="e.g. STR-BED-LOFT">
+                    </div>
+                    <div class="form-group">
+                        <label for="gen-node-desc">Description</label>
+                        <input type="text" id="gen-node-desc" placeholder="e.g. Bedroom Loft Option">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-ghost" onclick="closeDialog('generate-node-dialog')">Cancel</button>
+                    <button class="btn-primary" onclick="confirmGenerateNode()">Generate</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Shared Save Bar (always identical across tabs; hidden only on Database Manager) -->
+    <div class="save-bar" id="shell-save-bar">
+        <div class="save-bar-actions">
+            <button class="btn-sm" id="shell-btn-reload" onclick="App.tabReload()">Reload</button>
+            <button class="btn-sm btn-primary" id="shell-btn-save" onclick="App.tabSave()">Save</button>
+        </div>
+        <div class="save-bar-status-cluster">
+            <span class="save-bar-info" id="shell-save-status">No unsaved changes</span>
+            <span class="save-bar-sep">|</span>
+            <span class="connection-chip-inline" id="connection-chip"
+                  onclick="App.toggleConnectionInfo(event)" title="Click for connection info">
+                <span class="connection-dot disconnected" id="connection-chip-dot"></span>
+                <span class="connection-label" id="connection-chip-label">Disconnected</span>
+            </span>
+        </div>
+    </div>
+
+    <!-- Connection info popover (positioned above the save-bar) -->
+    <div class="connection-info-popover" id="connection-info-popover" hidden>
+        <h4>Connection Info</h4>
+        <div class="info-row"><span class="info-label">Mode:</span> <span id="info-mode">Standalone</span></div>
+        <div class="info-row"><span class="info-label">Project:</span> <span id="info-project">—</span></div>
+        <div class="info-row"><span class="info-label">Revit:</span> <span id="info-revit">—</span></div>
+        <div class="info-row"><span class="info-label">Status:</span> <span id="info-status">Disconnected</span></div>
+    </div>
+
+</div>
+
+<!-- Shared Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- SPA activation logic — must load BEFORE per-tab JS so each tab can
+     detect `window.App` and register itself instead of auto-initing. -->
+<script src="app.js"></script>
+
+<!-- Per-tab JS — loaded eagerly so each tab registers itself on window.Tabs.
+     Each module is dual-mode: detects App and defers init until activation. -->
+<script src="option_graph_editor.js"></script>
+<script src="database_integration.js"></script>
+<script src="option_graph_editor_enhancements.js"></script>
+
+<script src="mysql_bridge.js"></script>
+<script src="database_manager.js"></script>
+<script src="db_revit_bridge.js"></script>
+
+<script src="logic_tree.js"></script>
+
+</body>
+</html>

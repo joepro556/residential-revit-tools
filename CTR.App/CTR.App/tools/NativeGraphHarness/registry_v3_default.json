@@ -1,0 +1,92 @@
+{
+  "Options": {
+    "STR-ELEV": {
+      "Description": "Exterior elevation style",
+      "Category": "STR",
+      "Required": true,
+      "Location": "F",
+      "OptionValues": {
+        "A - Craftsman": {
+          "IsBase": true
+        },
+        "B - Farmhouse": {
+          "DisplayName": "The Farmhouse"
+        },
+        "C - Modern": {}
+      }
+    },
+    "STR-PLAN": {
+      "Description": "Floor plan variant",
+      "Category": "STR",
+      "Required": false,
+      "Location": "I",
+      "OptionValues": {
+        "Standard": {
+          "IsBase": true
+        },
+        "Extended": {}
+      },
+      "Role": "Fixed"
+    },
+    "CAB-KIT": {
+      "Description": "Kitchen cabinet layout — depends on elevation",
+      "Category": "CAB",
+      "Location": "I",
+      "OptionValues": {
+        "Maple": {
+          "ParentValue": "STR-ELEV:A - Craftsman",
+          "Dependent": true
+        },
+        "Oak": {
+          "ParentValue": "STR-ELEV:A - Craftsman",
+          "Dependent": true
+        }
+      }
+    },
+    "EXT-DECK": {
+      "Description": "Rear deck",
+      "Category": "EXT",
+      "Location": "R",
+      "NoContainer": true,
+      "OptionValues": {
+        "None": {
+          "IsBase": true
+        },
+        "12x12": {},
+        "16x20": {}
+      },
+      "Role": "Drawing"
+    }
+  },
+  "SubOptions": {
+    "ELC-LIGHT": {
+      "Description": "Lighting package",
+      "Category": "ELC",
+      "ParentOption": "STR-PLAN",
+      "Universal": true,
+      "Location": "I",
+      "OptionValues": {
+        "Standard": {},
+        "Upgraded": {}
+      }
+    }
+  },
+  "Locations": [
+    {
+      "Code": "F",
+      "DisplayName": "Front"
+    },
+    {
+      "Code": "R",
+      "DisplayName": "Rear"
+    },
+    {
+      "Code": "G",
+      "DisplayName": "Garage"
+    },
+    {
+      "Code": "I",
+      "DisplayName": "Interior"
+    }
+  ]
+}

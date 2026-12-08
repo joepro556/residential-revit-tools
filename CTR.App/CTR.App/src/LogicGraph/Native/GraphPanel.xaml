@@ -1,0 +1,919 @@
+<UserControl x:Class="CTR.App.LogicGraph.Native.GraphPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nodify="https://miroiu.github.io/nodify"
+             xmlns:local="clr-namespace:CTR.App.LogicGraph.Native"
+             x:Name="Root"
+             FontFamily="Segoe UI"
+             Background="{DynamicResource LgCanvasBg}">
+
+    <!-- =====================================================================
+         Native Logic Graph — Nodify spike (2026-09-20, READ-ONLY).
+         All colours are DynamicResource brushes named Lg* so ApplyTheme can
+         swap the light/dark palette (values mirror common.css tokens).
+         Nodify's own theme dictionaries are NOT merged: every visible piece
+         (cards, ports, connections, groups, minimap) is templated here, so the
+         look is deterministic inside Revit's process.
+         ===================================================================== -->
+    <UserControl.Resources>
+        <!-- Light palette (ApplyTheme overrides these at runtime) -->
+        <SolidColorBrush x:Key="LgCanvasBg"        Color="#F8F9FB"/>
+        <SolidColorBrush x:Key="LgGridLine"        Color="#0A000000"/>
+        <SolidColorBrush x:Key="LgPanelBg"         Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="LgPanelBorder"     Color="#E5E7EB"/>
+        <SolidColorBrush x:Key="LgNodeBg"          Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="LgNodeBgDependent" Color="#FAFBFC"/>
+        <SolidColorBrush x:Key="LgNodeChipBg"      Color="#F1F3F5"/>
+        <SolidColorBrush x:Key="LgBorderLight"     Color="#0F000000"/>
+        <SolidColorBrush x:Key="LgText"            Color="#1A1A2E"/>
+        <SolidColorBrush x:Key="LgTextSecondary"   Color="#4A4A5A"/>
+        <SolidColorBrush x:Key="LgTextTertiary"    Color="#6B7280"/>
+        <SolidColorBrush x:Key="LgTextMuted"       Color="#9CA3AF"/>
+        <SolidColorBrush x:Key="LgHover"           Color="#EDF0F3"/>
+        <SolidColorBrush x:Key="LgConnDefault"     Color="#1A1A2E"/>
+        <SolidColorBrush x:Key="LgSparkDefault"    Color="#0EA5E9"/>
+        <SolidColorBrush x:Key="LgSparkLogic"      Color="#FB923C"/>
+        <SolidColorBrush x:Key="LgSparkDependent"  Color="#64748B"/>
+        <SolidColorBrush x:Key="LgSelection"       Color="#0097BC"/>
+        <SolidColorBrush x:Key="LgSelectionFill"   Color="#1A0097BC"/>
+        <SolidColorBrush x:Key="LgMinimapBg"       Color="#E6FFFFFF"/>
+        <SolidColorBrush x:Key="LgMinimapViewport" Color="#0097BC"/>
+        <SolidColorBrush x:Key="LgShadow"          Color="#000000"/>
+        <SolidColorBrush x:Key="LgBannerBg"        Color="#FFF4E5"/>
+        <SolidColorBrush x:Key="LgBannerFg"        Color="#9A3412"/>
+        <SolidColorBrush x:Key="LgRoleDrawing"     Color="#BE185D"/>
+        <SolidColorBrush x:Key="LgRoleFixed"       Color="#0F766E"/>
+
+        <!-- Fixed accents (same in both themes) -->
+        <SolidColorBrush x:Key="LgBlue"      Color="#0097BC"/>
+        <SolidColorBrush x:Key="LgGreen"     Color="#A0CE67"/>
+        <SolidColorBrush x:Key="LgRed"       Color="#EF4444"/>
+        <SolidColorBrush x:Key="LgOrange"    Color="#F97316"/>
+        <SolidColorBrush x:Key="LgGrey"      Color="#6B7280"/>
+        <SolidColorBrush x:Key="LgSlate"     Color="#64748B"/>
+        <SolidColorBrush x:Key="LgPurple"    Color="#8B5CF6"/>
+        <SolidColorBrush x:Key="LgPurpleFill" Color="#0A8B5CF6"/>
+        <SolidColorBrush x:Key="LgPurpleStrip" Color="#148B5CF6"/>
+        <SolidColorBrush x:Key="LgGold"      Color="#FBBF24"/>
+        <SolidColorBrush x:Key="LgTintGrey"   Color="#0D6B7280"/>
+        <SolidColorBrush x:Key="LgTintOrange" Color="#0DF97316"/>
+        <SolidColorBrush x:Key="LgTintRed"    Color="#0DEF4444"/>
+
+        <local:PortToneBrushConverter x:Key="ToneBrush"/>
+        <local:AccentBrushConverter x:Key="AccentBrush"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <!-- Canvas grid: a small tile that follows the editor's viewport transform -->
+        <GeometryDrawing x:Key="GridGeometry"
+                         Geometry="M0,0 L0,1 0.04,1 0.04,0.04 1,0.04 1,0 Z"
+                         Brush="{DynamicResource LgGridLine}"/>
+        <DrawingBrush x:Key="GridBrush" TileMode="Tile" ViewportUnits="Absolute" Viewport="0 0 24 24"
+                      Transform="{Binding ViewportTransform, ElementName=Editor}"
+                      Drawing="{StaticResource GridGeometry}"/>
+
+        <!-- ================================================================ -->
+        <!-- Toolbar chrome                                                    -->
+        <!-- ================================================================ -->
+        <Style x:Key="ToolButton" TargetType="ButtonBase">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LgPanelBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="9,3"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ButtonBase">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource LgHover}"/>
+                            </Trigger>
+                            <Trigger Property="ToggleButton.IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource LgBlue}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource LgText}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================================================================ -->
+        <!-- Ports (nodify:Connector): 12 px filled dot, tone from the VM      -->
+        <!-- ================================================================ -->
+        <Style x:Key="PortStyle" TargetType="{x:Type nodify:Connector}">
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="Background" Value="{Binding Tone, Converter={StaticResource ToneBrush}}"/>
+            <Setter Property="IsConnected" Value="{Binding IsConnected}"/>
+            <Setter Property="Anchor" Value="{Binding Anchor, Mode=OneWayToSource}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type nodify:Connector}">
+                        <Grid Background="Transparent">
+                            <Ellipse x:Name="Connector"
+                                     Width="{TemplateBinding Width}" Height="{TemplateBinding Height}"
+                                     Fill="{TemplateBinding Background}"
+                                     Stroke="{DynamicResource LgNodeBg}" StrokeThickness="1.5"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Connector" Property="Stroke" Value="{DynamicResource LgGold}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="NodePortStyle" TargetType="{x:Type nodify:Connector}" BasedOn="{StaticResource PortStyle}">
+            <Setter Property="Width" Value="14"/>
+            <Setter Property="Height" Value="14"/>
+        </Style>
+
+        <!-- One port + optional index label (multi-port values) -->
+        <DataTemplate x:Key="InputPortTemplate" DataType="{x:Type local:GraphPortVm}">
+            <StackPanel Orientation="Horizontal" Margin="0,3">
+                <nodify:Connector Style="{StaticResource PortStyle}"/>
+                <TextBlock Text="{Binding IndexLabel}" FontSize="8" Margin="3,0,0,0"
+                           Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center"
+                           Visibility="{Binding DataContext.ShowInputIndex, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource BoolToVis}}"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="OutputPortTemplate" DataType="{x:Type local:GraphPortVm}">
+            <StackPanel Orientation="Horizontal" Margin="0,3">
+                <TextBlock Text="{Binding IndexLabel}" FontSize="8" Margin="0,0,3,0"
+                           Foreground="{DynamicResource LgTextMuted}" VerticalAlignment="Center"
+                           Visibility="{Binding DataContext.ShowOutputIndex, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource BoolToVis}}"/>
+                <nodify:Connector Style="{StaticResource PortStyle}"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Left sidebar (web .sidebar): collapsible sections -->
+        <Style x:Key="SidebarExpander" TargetType="Expander">
+            <Setter Property="Foreground" Value="{DynamicResource LgText}"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="HeaderTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource LgTextSecondary}"
+                                   Margin="2,0,0,0"/>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="NodeButton" TargetType="Button" BasedOn="{StaticResource ToolButton}">
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Foreground" Value="{DynamicResource LgText}"/>
+            <Setter Property="BorderThickness" Value="1,1,1,1"/>
+        </Style>
+        <Style x:Key="LegendText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="8,0,0,0"/>
+        </Style>
+        <Style x:Key="LegendHeader" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource LgTextTertiary}"/>
+            <Setter Property="Margin" Value="0,8,0,3"/>
+        </Style>
+        <Style x:Key="LegendLine" TargetType="Rectangle">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="LegendNode" TargetType="Border">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="14"/>
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="Background" Value="{DynamicResource LgNodeBg}"/>
+            <Setter Property="BorderThickness" Value="0,3,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Tiny flat buttons on the card: location spinner arrows, port +/- -->
+        <Style x:Key="SpinButton" TargetType="Button">
+            <Setter Property="FontSize" Value="7"/>
+            <Setter Property="Padding" Value="3,0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Height" Value="10"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource LgTextSecondary}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource LgBlue}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PortButton" TargetType="Button" BasedOn="{StaticResource SpinButton}">
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Height" Value="14"/>
+            <Setter Property="Width" Value="14"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="{DynamicResource LgNodeChipBg}"/>
+            <Setter Property="Margin" Value="1,0"/>
+        </Style>
+
+        <!-- Small pill badge -->
+        <Style x:Key="Badge" TargetType="Border">
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="Padding" Value="4,1"/>
+            <Setter Property="Margin" Value="4,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="BadgeText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="8"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+
+        <!-- ================================================================ -->
+        <!-- Value row                                                         -->
+        <!-- ================================================================ -->
+        <DataTemplate x:Key="ValueRowTemplate" DataType="{x:Type local:GraphValueVm}">
+            <Grid MinHeight="28">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" MinWidth="14"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto" MinWidth="14"/>
+                </Grid.ColumnDefinitions>
+
+                <ItemsControl Grid.Column="0" ItemsSource="{Binding Inputs}"
+                              ItemTemplate="{StaticResource InputPortTemplate}"
+                              VerticalAlignment="Center" HorizontalAlignment="Left" Margin="1,0,0,0"/>
+                <StackPanel x:Name="InCtl" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center"
+                            Margin="4,0,0,0" Visibility="Hidden" Panel.ZIndex="2">
+                    <Button Style="{StaticResource PortButton}" Content="&#x2212;" Command="{Binding RemoveInputPortCommand}" ToolTip="Remove input port"/>
+                    <Button Style="{StaticResource PortButton}" Content="+" Command="{Binding AddInputPortCommand}" ToolTip="Add input port"/>
+                </StackPanel>
+                <StackPanel x:Name="OutCtl" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Margin="0,0,4,0" Visibility="Hidden" Panel.ZIndex="2">
+                    <Button Style="{StaticResource PortButton}" Content="+" Command="{Binding AddOutputPortCommand}" ToolTip="Add output port"/>
+                    <Button Style="{StaticResource PortButton}" Content="&#x2212;" Command="{Binding RemoveOutputPortCommand}" ToolTip="Remove output port"/>
+                </StackPanel>
+
+                <Border x:Name="Row" Grid.Column="1" Margin="0,0,0,0" Padding="10,5"
+                        BorderThickness="3,0,0,1" BorderBrush="{DynamicResource LgBorderLight}"
+                        Background="Transparent">
+                    <Border.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Select groups in Revit" Command="{Binding SelectInRevitCommand}"
+                                      IsEnabled="{Binding CanShowInRevit}" FontWeight="SemiBold"/>
+                            <MenuItem Header="Open container view (OPT_)" Command="{Binding OpenContainerViewCommand}"
+                                      IsEnabled="{Binding HasOptView}"/>
+                            <MenuItem Header="Open 3D option view (DX_)" Command="{Binding OpenDxViewCommand}"
+                                      IsEnabled="{Binding HasDxView}"/>
+                        </ContextMenu>
+                    </Border.ContextMenu>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                            <!-- Model census: groups · elements · actions, or the container problem -->
+                            <Border x:Name="ModelBadge" Style="{StaticResource Badge}" Background="{DynamicResource LgNodeChipBg}"
+                                    BorderBrush="{DynamicResource LgBorderLight}" BorderThickness="1"
+                                    Visibility="{Binding HasModelInfo, Converter={StaticResource BoolToVis}}"
+                                    ToolTip="{Binding ModelTooltip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="ModelDot" Width="6" Height="6" Margin="0,0,4,0" VerticalAlignment="Center"
+                                             Fill="{StaticResource LgGreen}"/>
+                                    <TextBlock x:Name="ModelText" Style="{StaticResource BadgeText}" Text="{Binding ModelBadge}"
+                                               Foreground="{DynamicResource LgTextSecondary}" FontWeight="Normal"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Badge}" Background="{StaticResource LgRed}"
+                                    Visibility="{Binding IsDisabled, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource BadgeText}" Text="N/A"/>
+                            </Border>
+                            <Border Style="{StaticResource Badge}" Background="{StaticResource LgGrey}"
+                                    Visibility="{Binding IsDependent, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource BadgeText}" Text="DEP"/>
+                            </Border>
+                            <Border Style="{StaticResource Badge}" Background="{StaticResource LgOrange}"
+                                    Visibility="{Binding HasAnd, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource BadgeText}" Text="AND"/>
+                            </Border>
+                            <Border Style="{StaticResource Badge}" Background="{StaticResource LgOrange}"
+                                    Visibility="{Binding HasOr, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource BadgeText}" Text="OR"/>
+                            </Border>
+                            <Border Style="{StaticResource Badge}" Background="{StaticResource LgGold}"
+                                    Visibility="{Binding IsBase, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource BadgeText}" Text="BASE" Foreground="#1A1A2E"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock x:Name="Name" FontSize="12"
+                                   Foreground="{DynamicResource LgText}" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis">
+                            <Run Text="{Binding Name, Mode=OneWay}"/><Run x:Name="DisplayNameRun" Text="{Binding DisplayName, Mode=OneWay, StringFormat='  &#x00B7;  {0}', TargetNullValue=''}"
+                                 FontSize="11" Foreground="{DynamicResource LgTextTertiary}"/>
+                        </TextBlock>
+                    </DockPanel>
+                </Border>
+
+                <ItemsControl Grid.Column="2" ItemsSource="{Binding Outputs}"
+                              ItemTemplate="{StaticResource OutputPortTemplate}"
+                              VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,1,0"/>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding RowAccent}" Value="dependent">
+                    <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource LgGrey}"/>
+                    <Setter TargetName="Row" Property="Background" Value="{StaticResource LgTintGrey}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding RowAccent}" Value="logic">
+                    <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource LgOrange}"/>
+                    <Setter TargetName="Row" Property="Background" Value="{StaticResource LgTintOrange}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsDisabled}" Value="True">
+                    <Setter TargetName="Row" Property="Opacity" Value="0.45"/>
+                    <Setter TargetName="Row" Property="Background" Value="{StaticResource LgTintRed}"/>
+                    <Setter TargetName="Name" Property="TextDecorations" Value="Strikethrough"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ModelState}" Value="empty">
+                    <Setter TargetName="ModelDot" Property="Fill" Value="{StaticResource LgOrange}"/>
+                    <Setter TargetName="ModelText" Property="Foreground" Value="{StaticResource LgOrange}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ModelState}" Value="none">
+                    <Setter TargetName="ModelDot" Property="Fill" Value="{StaticResource LgRed}"/>
+                    <Setter TargetName="ModelText" Property="Foreground" Value="{StaticResource LgRed}"/>
+                </DataTrigger>
+                <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="InCtl" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="OutCtl" Property="Visibility" Value="Visible"/>
+                </Trigger>
+                <Trigger SourceName="InCtl" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="InCtl" Property="Visibility" Value="Visible"/>
+                </Trigger>
+                <Trigger SourceName="OutCtl" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="OutCtl" Property="Visibility" Value="Visible"/>
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- ================================================================ -->
+        <!-- Node card (implicit template for GraphNodeVm)                     -->
+        <!-- ================================================================ -->
+        <DataTemplate DataType="{x:Type local:GraphNodeVm}">
+            <Grid MinWidth="280" MouseLeftButtonDown="Node_DoubleClick">
+                <Grid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Edit…" Click="NodeMenu_Edit" FontWeight="SemiBold"/>
+                        <MenuItem Header="Copy" Click="NodeMenu_Copy" InputGestureText="Ctrl+C"/>
+                        <MenuItem Header="Duplicate" Click="NodeMenu_Duplicate" InputGestureText="Ctrl+D"/>
+                        <MenuItem Header="Toggle Required" Click="NodeMenu_ToggleRequired"/>
+                        <MenuItem Header="Disconnect All" Click="NodeMenu_DisconnectAll"
+                                  ToolTip="Remove every connection attached to the selected node(s)"/>
+                        <Separator/>
+                        <MenuItem Header="Group selected" Click="NodeMenu_Group" InputGestureText="Ctrl+G"/>
+                        <Separator/>
+                        <MenuItem Header="Delete" Click="NodeMenu_Delete" InputGestureText="Del"/>
+                    </ContextMenu>
+                </Grid.ContextMenu>
+                <!-- Card body sits 7 px in from each side so the ports straddle its edge -->
+                <Border x:Name="Card" Margin="7,0" CornerRadius="6"
+                        Background="{DynamicResource LgNodeBg}"
+                        BorderThickness="0,3,0,0"
+                        BorderBrush="{Binding Accent, Converter={StaticResource AccentBrush}}">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.16" Color="Black"/>
+                    </Border.Effect>
+                </Border>
+                <Border x:Name="Ring" Margin="7,0" CornerRadius="6" BorderThickness="2"
+                        BorderBrush="{StaticResource LgGold}" Visibility="Collapsed" IsHitTestVisible="False"/>
+
+                <StackPanel>
+                    <!-- Header: node-level ports · code · badges -->
+                    <Grid x:Name="Header" MinHeight="38">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="14"/>
+                        </Grid.ColumnDefinitions>
+                        <nodify:Connector Grid.Column="0" Style="{StaticResource NodePortStyle}"
+                                          DataContext="{Binding NodeInput}" VerticalAlignment="Center"/>
+                        <Border Grid.Column="1" Padding="8,8" BorderThickness="0,0,0,1"
+                                BorderBrush="{DynamicResource LgBorderLight}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Border Style="{StaticResource Badge}" Background="{StaticResource LgRed}"
+                                            Visibility="{Binding Required, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Style="{StaticResource BadgeText}" Text="REQ"/>
+                                    </Border>
+                                    <Border x:Name="NoCtrBadge" Style="{StaticResource Badge}" Background="{StaticResource LgSlate}"
+                                            ToolTip="No Container — Generate Containers skips this node"
+                                            Visibility="{Binding NoContainer, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Style="{StaticResource BadgeText}" Text="NO CTR"/>
+                                    </Border>
+                                    <Border Style="{StaticResource Badge}" Background="{DynamicResource LgRoleDrawing}"
+                                            ToolTip="Drawing &#x2014; never picked; each value is placed when every option wired into it is selected"
+                                            Visibility="{Binding IsDrawing, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Style="{StaticResource BadgeText}" Text="DRAWING"/>
+                                    </Border>
+                                    <Border Style="{StaticResource Badge}" Background="{DynamicResource LgRoleFixed}"
+                                            ToolTip="Fixed &#x2014; always selected (its base value, else its first value); never a buyer choice"
+                                            Visibility="{Binding IsFixed, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Style="{StaticResource BadgeText}" Text="FIXED"/>
+                                    </Border>
+                                    <Border x:Name="TypeBadge" Style="{StaticResource Badge}" CornerRadius="10" Padding="6,2"
+                                            Background="{StaticResource LgBlue}">
+                                        <TextBlock Style="{StaticResource BadgeText}" Text="{Binding TypeBadge}" FontSize="9"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Code}" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource LgText}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="170"/>
+                            </DockPanel>
+                        </Border>
+                        <nodify:Connector Grid.Column="2" Style="{StaticResource NodePortStyle}"
+                                          DataContext="{Binding NodeOutput}" VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <!-- Description + Location chip -->
+                    <Grid Margin="19,8,19,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Description}" FontSize="10" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource LgTextTertiary}" VerticalAlignment="Top"/>
+                        <Border x:Name="LocChip" Grid.Column="1" Margin="8,0,0,0" Padding="4,2" CornerRadius="4"
+                                Background="{DynamicResource LgNodeChipBg}" BorderThickness="1"
+                                BorderBrush="{DynamicResource LgBorderLight}" VerticalAlignment="Top"
+                                ToolTip="{Binding LocationTooltip}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="LocLetter" Text="{Binding LocationLetter}" FontSize="12" FontWeight="Bold"
+                                           Foreground="{StaticResource LgBlue}" MinWidth="12" TextAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                                <StackPanel x:Name="LocArrows" Margin="4,0,0,0" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource SpinButton}" Content="&#x25B2;" Command="{Binding LocationUpCommand}" ToolTip="Next"/>
+                                    <Button Style="{StaticResource SpinButton}" Content="&#x25BC;" Command="{Binding LocationDownCommand}" ToolTip="Previous"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Values -->
+                    <ItemsControl ItemsSource="{Binding Values}" ItemTemplate="{StaticResource ValueRowTemplate}"
+                                  Margin="0,0,0,8"/>
+                </StackPanel>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsSubOption}" Value="True">
+                    <Setter TargetName="TypeBadge" Property="Background" Value="{StaticResource LgGreen}"/>
+                    <Setter TargetName="LocLetter" Property="Foreground" Value="{StaticResource LgGreen}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Accent}" Value="dependent">
+                    <Setter TargetName="Card" Property="Background" Value="{DynamicResource LgNodeBgDependent}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding LocationInherited}" Value="True">
+                    <Setter TargetName="LocArrows" Property="Opacity" Value="0.35"/>
+                    <Setter TargetName="LocChip" Property="Opacity" Value="0.8"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding LocationConflict}" Value="True">
+                    <Setter TargetName="LocChip" Property="BorderBrush" Value="{StaticResource LgOrange}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StaleNoContainer}" Value="True">
+                    <Setter TargetName="NoCtrBadge" Property="Background" Value="{StaticResource LgOrange}"/>
+                    <Setter TargetName="NoCtrBadge" Property="ToolTip" Value="No Container is set, but a container for this node still exists in the model (Generate Containers never deletes it — it may hold groups)"/>
+                </DataTrigger>
+                <!-- Selection: yellow ring + glow (web: .graph-node.selected) -->
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type nodify:ItemContainer}}}" Value="True">
+                    <Setter TargetName="Ring" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Card" Property="Effect">
+                        <Setter.Value>
+                            <DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.75" Color="#FBBF24"/>
+                        </Setter.Value>
+                    </Setter>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- ================================================================ -->
+        <!-- Group box (implicit template for GraphGroupVm)                    -->
+        <!-- ================================================================ -->
+        <ControlTemplate x:Key="GroupTemplate" TargetType="{x:Type nodify:GroupingNode}">
+            <Grid>
+                <Rectangle RadiusX="12" RadiusY="12" Stroke="{StaticResource LgPurple}" StrokeThickness="1.5"
+                           StrokeDashArray="4 3" Fill="{StaticResource LgPurpleFill}" IsHitTestVisible="False"/>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="26"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" IsHitTestVisible="{TemplateBinding IsContentHitTestVisible}"
+                          Background="Transparent">
+                        <ContentPresenter x:Name="PART_Content" ContentSource="Content"/>
+                    </Grid>
+                    <!-- Bottom strip = drag handle + title (web: .group-drag-zone) -->
+                    <Border Grid.Row="1" x:Name="PART_Header" Background="{StaticResource LgPurpleStrip}"
+                            CornerRadius="0,0,10,10" BorderThickness="0,1,0,0"
+                            BorderBrush="{StaticResource LgPurpleStrip}" Cursor="SizeAll" Padding="10,0">
+                        <Border.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Edit Group…" Click="GroupMenu_Edit" FontWeight="SemiBold"/>
+                                <Separator/>
+                                <MenuItem Header="Ungroup (remove box, keep nodes)" Click="GroupMenu_Delete"/>
+                            </ContextMenu>
+                        </Border.ContextMenu>
+                        <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+                    </Border>
+                    <Thumb Grid.Row="1" x:Name="PART_ResizeThumb" Width="12" Height="12"
+                           HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4"
+                           Cursor="SizeNWSE" Opacity="0.5"
+                           Visibility="{TemplateBinding CanResize, Converter={StaticResource BoolToVis}}">
+                        <Thumb.Template>
+                            <ControlTemplate TargetType="Thumb">
+                                <Path Data="M12,0 L12,12 0,12 Z" Fill="{StaticResource LgPurple}"/>
+                            </ControlTemplate>
+                        </Thumb.Template>
+                    </Thumb>
+                </Grid>
+            </Grid>
+        </ControlTemplate>
+
+        <DataTemplate DataType="{x:Type local:GraphGroupVm}">
+            <nodify:GroupingNode ActualSize="{Binding GroupSize, Mode=TwoWay}"
+                                 MovementMode="Group" CanResize="True" IsContentHitTestVisible="False"
+                                 Template="{StaticResource GroupTemplate}"
+                                 ResizeCompleted="Group_ResizeCompleted"
+                                 MouseDoubleClick="Group_DoubleClick">
+                <nodify:GroupingNode.Header>
+                    <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold"
+                               Foreground="{StaticResource LgPurple}" ToolTip="{Binding Description}"/>
+                </nodify:GroupingNode.Header>
+            </nodify:GroupingNode>
+        </DataTemplate>
+
+        <!-- ================================================================ -->
+        <!-- Connections: bezier, colour by kind, dashed for node-level,       -->
+        <!-- one animated "spark" (directional arrow drawn as an ellipse).     -->
+        <!-- ================================================================ -->
+        <Style x:Key="ConnectionStyle" TargetType="{x:Type local:SparkConnection}">
+            <Setter Property="SourceOffsetMode" Value="Static"/>
+            <Setter Property="TargetOffsetMode" Value="Static"/>
+            <Setter Property="SourceOffset" Value="6,0"/>
+            <Setter Property="TargetOffset" Value="6,0"/>
+            <Setter Property="Stroke" Value="{DynamicResource LgConnDefault}"/>
+            <Setter Property="Fill" Value="{DynamicResource LgSparkDefault}"/>
+            <Setter Property="StrokeThickness" Value="1.5"/>
+            <Setter Property="Spacing" Value="5"/>
+            <Setter Property="ArrowEnds" Value="None"/>
+            <Setter Property="ArrowShape" Value="Ellipse"/>
+            <Setter Property="ArrowSize" Value="7,7"/>
+            <Setter Property="DirectionalArrowsCount" Value="1"/>
+            <Setter Property="DirectionalArrowsAnimationDuration" Value="6"/>
+            <Setter Property="IsAnimatingDirectionalArrows" Value="{Binding DataContext.FlowAnimation, ElementName=Root}"/>
+            <Setter Property="ToolTip" Value="{Binding Tooltip}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="nodify:BaseConnection.IsSelectable" Value="True"/>
+            <Setter Property="nodify:BaseConnection.IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+            <Setter Property="ContextMenu">
+                <Setter.Value>
+                    <!-- DataContext = the connection VM (ContextMenu inherits its placement target's) -->
+                    <ContextMenu>
+                        <MenuItem Header="Default" IsCheckable="True" IsChecked="{Binding IsDefault, Mode=OneWay}"
+                                  Command="{Binding SetKindCommand}" CommandParameter="default"
+                                  ToolTip="Standard connection"/>
+                        <MenuItem Header="AND" IsCheckable="True" IsChecked="{Binding IsAnd, Mode=OneWay}"
+                                  Command="{Binding SetKindCommand}" CommandParameter="and"
+                                  ToolTip="All conditions required"/>
+                        <MenuItem Header="OR" IsCheckable="True" IsChecked="{Binding IsOr, Mode=OneWay}"
+                                  Command="{Binding SetKindCommand}" CommandParameter="or"
+                                  ToolTip="Any condition sufficient"/>
+                        <MenuItem Header="Dependent" IsCheckable="True" IsChecked="{Binding IsDependent, Mode=OneWay}"
+                                  Command="{Binding SetKindCommand}" CommandParameter="dependent"
+                                  ToolTip="Auto-resolves from parent"/>
+                        <Separator/>
+                        <MenuItem Header="Delete connection" Command="{Binding DeleteCommand}" InputGestureText="Del"/>
+                    </ContextMenu>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="And">
+                    <Setter Property="Stroke" Value="{StaticResource LgOrange}"/>
+                    <Setter Property="Fill" Value="{DynamicResource LgSparkLogic}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Or">
+                    <Setter Property="Stroke" Value="{StaticResource LgOrange}"/>
+                    <Setter Property="Fill" Value="{DynamicResource LgSparkLogic}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Dependent">
+                    <Setter Property="Stroke" Value="{StaticResource LgGrey}"/>
+                    <Setter Property="Fill" Value="{DynamicResource LgSparkDependent}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsNodeLevel}" Value="True">
+                    <Setter Property="StrokeThickness" Value="2"/>
+                    <Setter Property="StrokeDashArray" Value="4 2"/>
+                </DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="StrokeThickness" Value="3"/>
+                </Trigger>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter Property="StrokeThickness" Value="3"/>
+                    <Setter Property="OutlineBrush" Value="{StaticResource LgGold}"/>
+                    <Setter Property="OutlineThickness" Value="2"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Drag preview while connecting (web: .connection-line.preview) -->
+        <Style x:Key="PendingStyle" TargetType="{x:Type nodify:PendingConnection}">
+            <Setter Property="Stroke" Value="{DynamicResource LgSelection}"/>
+            <Setter Property="StrokeThickness" Value="1.5"/>
+            <Setter Property="StrokeDashArray" Value="4 3"/>
+            <Setter Property="AllowOnlyConnectors" Value="True"/>
+            <Setter Property="EnableSnapping" Value="True"/>
+        </Style>
+
+        <!-- Selection rectangle (web: .marquee-selection) -->
+        <Style x:Key="MarqueeStyle" TargetType="Rectangle">
+            <Setter Property="Stroke" Value="{DynamicResource LgSelection}"/>
+            <Setter Property="StrokeThickness" Value="2"/>
+            <Setter Property="StrokeDashArray" Value="3 2"/>
+            <Setter Property="Fill" Value="{DynamicResource LgSelectionFill}"/>
+        </Style>
+
+        <!-- Item container: no chrome of its own — the card draws everything -->
+        <Style x:Key="ContainerStyle" TargetType="{x:Type nodify:ItemContainer}">
+            <Setter Property="Location" Value="{Binding Location, Mode=TwoWay}"/>
+            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+            <Setter Property="ActualSize" Value="{Binding Size, Mode=OneWayToSource}"/>
+            <Setter Property="HasCustomContextMenu" Value="True"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type nodify:ItemContainer}">
+                        <ContentPresenter/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Minimap -->
+        <Style x:Key="MinimapItemStyle" TargetType="{x:Type nodify:MinimapItem}">
+            <Setter Property="Location" Value="{Binding Location}"/>
+            <Setter Property="Width" Value="{Binding Size.Width}"/>
+            <Setter Property="Height" Value="{Binding Size.Height}"/>
+            <Setter Property="Background" Value="{StaticResource LgBlue}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type nodify:MinimapItem}">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="6" Opacity="0.75"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSubOption}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource LgGreen}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MinimapViewportStyle" TargetType="Rectangle">
+            <Setter Property="Stroke" Value="{DynamicResource LgMinimapViewport}"/>
+            <Setter Property="StrokeThickness" Value="3"/>
+            <Setter Property="Fill" Value="{DynamicResource LgSelectionFill}"/>
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- Toolbar -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource LgPanelBg}"
+                BorderBrush="{DynamicResource LgPanelBorder}" BorderThickness="0,0,0,1" Padding="10,6">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="txtZoom" FontSize="11" Foreground="{DynamicResource LgTextTertiary}"
+                               VerticalAlignment="Center" Margin="0,0,8,0"
+                               Text="{Binding ViewportZoom, ElementName=Editor, StringFormat={}{0:P0}}"/>
+                    <Button Style="{StaticResource ToolButton}" Content="&#x2212;" ToolTip="Zoom out" Click="BtnZoomOut_Click"/>
+                    <Button Style="{StaticResource ToolButton}" Content="+" ToolTip="Zoom in" Click="BtnZoomIn_Click"/>
+                    <Button Style="{StaticResource ToolButton}" Content="Fit" ToolTip="Fit the whole graph in view (F)" Click="BtnFit_Click"/>
+                    <ToggleButton x:Name="tglFlow" Style="{StaticResource ToolButton}" Content="&#x2728; Flow"
+                                  ToolTip="Animate direction sparks along connections" IsChecked="True"
+                                  Checked="TglFlow_Changed" Unchecked="TglFlow_Changed"/>
+                    <ToggleButton x:Name="tglMinimap" Style="{StaticResource ToolButton}" Content="&#x25A6; Minimap"
+                                  ToolTip="Show / hide the minimap" IsChecked="True"/>
+                    <Button x:Name="btnUndo" Style="{StaticResource ToolButton}" Content="&#x21B6;" ToolTip="Undo (Ctrl+Z)"
+                            Command="{Binding UndoCommand}"/>
+                    <Button x:Name="btnRedo" Style="{StaticResource ToolButton}" Content="&#x21B7;" ToolTip="Redo (Ctrl+Y)"
+                            Command="{Binding RedoCommand}"/>
+                    <Button x:Name="btnSave" Style="{StaticResource ToolButton}" Content="&#x1F4BE; Save"
+                            IsEnabled="False" ToolTip="No unsaved changes" Click="BtnSave_Click"/>
+                    <Button Style="{StaticResource ToolButton}" Content="&#x21BB; Reload" Margin="0"
+                            ToolTip="Re-read the Logic Graph from the model" Click="BtnReload_Click"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="btnFileMenu" Style="{StaticResource ToolButton}" Content="&#x2630;" FontSize="14" Padding="8,1"
+                            ToolTip="File operations" Click="BtnFileMenu_Click">
+                        <Button.ContextMenu>
+                            <ContextMenu Placement="Bottom">
+                                <MenuItem Header="Import JSON…" Click="Menu_ImportJson"/>
+                                <MenuItem Header="Import display names from CSV…" Click="Menu_ImportDisplayNames"
+                                          ToolTip="Set each value's display name from a CSV with a Condition column (OPTION:value) and a Choice column (name)"/>
+                                <MenuItem Header="Export JSON…" Click="Menu_ExportJson"/>
+                                <Separator/>
+                                <MenuItem Header="Show Container Outlines (Current View)" Tag="containerOutlines" Click="Menu_ContainerOutlines"
+                                          ToolTip="Diagnostic: outline every option container in the active Revit plan or 3D view (temporary graphics, nothing is added to the model) and report which containers the graph can and cannot match. Click again to remove the outlines."/>
+                                <Separator/>
+                                <MenuItem Header="Load from Model" Click="BtnReload_Click"/>
+                                <MenuItem Header="Save to Model" Click="BtnSave_Click" InputGestureText="Ctrl+S"/>
+                                <Separator/>
+                                <MenuItem Header="Clear Graph Data" Click="Menu_ClearGraph"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <ToggleButton x:Name="tglSidebar" Style="{StaticResource ToolButton}" Content="&#x25E7;" FontSize="12" Padding="8,1"
+                                  ToolTip="Show / hide the sidebar" IsChecked="True"/>
+                    <TextBlock Text="Logic Graph" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource LgText}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="txtSummary" Margin="12,0,12,0" FontSize="11"
+                               Foreground="{DynamicResource LgTextTertiary}" VerticalAlignment="Center"/>
+                    <Button Style="{StaticResource ToolButton}" Content="&#x2316; Find in Revit"
+                            ToolTip="Find the node that owns the selected Revit element (pick one if nothing is selected)" Click="BtnFindInRevit_Click"/>
+                    <Button Style="{StaticResource ToolButton}" Content="&#x21BB; Status" ToolTip="Re-read the model census (containers, groups, actions, views)" Click="BtnRefreshCensus_Click"/>
+                    <Button Style="{StaticResource ToolButton}" Content="?" ToolTip="Help (F1)" Click="BtnHelp_Click" FontWeight="SemiBold"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Model banner: Base House / Solve All stacked in the Core -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource LgBannerBg}" BorderBrush="{StaticResource LgOrange}" BorderThickness="0,0,0,1" Padding="10,4"
+                Visibility="{Binding HasModelBanner, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding ModelBanner}" FontSize="11" Foreground="{DynamicResource LgBannerFg}" TextWrapping="Wrap"/>
+        </Border>
+
+        <!-- Status line -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource LgPanelBg}"
+                BorderBrush="{DynamicResource LgPanelBorder}" BorderThickness="0,1,0,0" Padding="10,2">
+            <DockPanel>
+            <!-- Office-style zoom bar = the canvas zoom (Nodify ViewportZoom), wired in code -->
+            <local:ZoomBar x:Name="zoomBar" DockPanel.Dock="Right" Margin="12,0,0,0" Minimum="0.1" Maximum="3" Step="0.1"
+                           Foreground="{DynamicResource LgTextTertiary}" BorderBrush="{DynamicResource LgPanelBorder}" Background="{DynamicResource LgPanelBg}"/>
+            <TextBlock DockPanel.Dock="Right" x:Name="txtCensus" FontSize="11" Foreground="{DynamicResource LgTextTertiary}" VerticalAlignment="Center"
+                       Text="{Binding CensusText}" Margin="12,0,0,0" ToolTip="Model census: containers with a graph value, their groups, elements and recorded actions, and when it was read"/>
+            <TextBlock x:Name="txtStatus" FontSize="11" Foreground="{DynamicResource LgTextTertiary}"
+                       Text="Loading…" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Border>
+
+        <!-- Sidebar | flyout (hidden until an edit opens) | canvas -->
+        <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Border x:Name="sidebar" Grid.Column="0" Width="200" Background="{DynamicResource LgPanelBg}"
+                BorderBrush="{DynamicResource LgPanelBorder}" BorderThickness="0,0,1,0"
+                Visibility="{Binding IsChecked, ElementName=tglSidebar, Converter={StaticResource BoolToVis}}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="12,12,12,12">
+                    <TextBlock Text="Logic Graph" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource LgText}"/>
+                    <TextBlock Text="node editor" FontSize="10" Foreground="{DynamicResource LgTextTertiary}" Margin="0,0,0,14"/>
+
+                    <Expander Style="{StaticResource SidebarExpander}" Header="Add Nodes" IsExpanded="True">
+                        <StackPanel Margin="0,8,0,4">
+                            <Button Style="{StaticResource NodeButton}" Click="BtnAddOption_Click" ToolTip="Add an Option node at the centre of the view">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="10" Height="10" Fill="{StaticResource LgBlue}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Option Node" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource NodeButton}" Click="BtnAddSubOption_Click" ToolTip="Add a SubOption node at the centre of the view">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="10" Height="10" Fill="{StaticResource LgGreen}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="SubOption Node" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource NodeButton}" Click="BtnAddGroup_Click" ToolTip="Add an empty group container at the centre of the view">
+                                <StackPanel Orientation="Horizontal">
+                                    <Rectangle Width="10" Height="10" Stroke="{StaticResource LgPurple}" StrokeThickness="1.5" StrokeDashArray="2 1" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Group Container" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander Style="{StaticResource SidebarExpander}" Header="Legend" IsExpanded="False">
+                        <StackPanel Margin="0,4,0,4">
+                            <TextBlock Style="{StaticResource LegendHeader}" Text="CONNECTORS" Margin="0,2,0,3"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Rectangle Style="{StaticResource LegendLine}" Fill="{DynamicResource LgConnDefault}"/><TextBlock Style="{StaticResource LegendText}" Text="Default Connection"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Rectangle Style="{StaticResource LegendLine}" Fill="{StaticResource LgOrange}"/><TextBlock Style="{StaticResource LegendText}" Text="AND Logic (all required)"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Rectangle Style="{StaticResource LegendLine}" Fill="{StaticResource LgOrange}"/><TextBlock Style="{StaticResource LegendText}" Text="OR Logic (any of)"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Rectangle Style="{StaticResource LegendLine}" Fill="{StaticResource LgGrey}"/><TextBlock Style="{StaticResource LegendText}" Text="Dependent Connection"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Rectangle Style="{StaticResource LegendLine}" Stroke="{DynamicResource LgConnDefault}" StrokeThickness="2" StrokeDashArray="3 2" Fill="Transparent"/><TextBlock Style="{StaticResource LegendText}" Text="Node-to-Node (all values)"/></StackPanel>
+                            <TextBlock Style="{StaticResource LegendHeader}" Text="NODES"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Border Style="{StaticResource LegendNode}" BorderBrush="{StaticResource LgRed}"/><TextBlock Style="{StaticResource LegendText}" Text="Required (manual)"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Border Style="{StaticResource LegendNode}" BorderBrush="{StaticResource LgGrey}"/><TextBlock Style="{StaticResource LegendText}" Text="Dependent (from line)"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Border Style="{StaticResource LegendNode}" BorderBrush="{StaticResource LgOrange}"/><TextBlock Style="{StaticResource LegendText}" Text="AND / OR logic (from line)"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Border Style="{StaticResource Badge}" Background="{DynamicResource LgRoleDrawing}" Margin="4,0,8,0" MinWidth="44"><TextBlock Style="{StaticResource BadgeText}" Text="DRAWING" HorizontalAlignment="Center"/></Border><TextBlock Style="{StaticResource LegendText}" Text="Drawing (placed by its wires)"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Border Style="{StaticResource Badge}" Background="{DynamicResource LgRoleFixed}" Margin="4,0,8,0" MinWidth="44"><TextBlock Style="{StaticResource BadgeText}" Text="FIXED" HorizontalAlignment="Center"/></Border><TextBlock Style="{StaticResource LegendText}" Text="Fixed (always selected)"/></StackPanel>
+                            <TextBlock Style="{StaticResource LegendHeader}" Text="GROUPS"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Border Width="28" Height="14" CornerRadius="4" BorderBrush="{StaticResource LgPurple}" BorderThickness="1" Background="{StaticResource LgPurpleFill}" VerticalAlignment="Center"/><TextBlock Style="{StaticResource LegendText}" Text="Group Container"/></StackPanel>
+                            <TextBlock Style="{StaticResource LegendHeader}" Text="PORTS"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Ellipse Width="10" Height="10" Fill="{StaticResource LgBlue}" VerticalAlignment="Center" Margin="9,0"/><TextBlock Style="{StaticResource LegendText}" Text="Option port"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><Ellipse Width="10" Height="10" Fill="{StaticResource LgGreen}" VerticalAlignment="Center" Margin="9,0"/><TextBlock Style="{StaticResource LegendText}" Text="SubOption port"/></StackPanel>
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <local:NodeEditPanel x:Name="flyout" Grid.Column="1" Visibility="Collapsed"/>
+        <Grid Grid.Column="2">
+            <local:GraphEditor x:Name="Editor"
+                                 ItemsSource="{Binding Items}"
+                                 Connections="{Binding Connections}"
+                                 ItemContainerStyle="{StaticResource ContainerStyle}"
+                                 SelectionRectangleStyle="{StaticResource MarqueeStyle}"
+                                 Background="{StaticResource GridBrush}"
+                                 GridCellSize="1"
+                                 MinViewportZoom="0.1" MaxViewportZoom="3"
+                                 EnableRealtimeSelection="True"
+                                 ItemsMoved="Editor_ItemsMoved"
+                                 PendingConnection="{Binding PendingConnection}"
+                                 DisconnectConnectorCommand="{Binding DisconnectConnectorCommand}"
+                                 RemoveConnectionCommand="{Binding RemoveConnectionCommand}"
+                                 HasCustomContextMenu="True"
+                                 ContextMenuOpening="Editor_ContextMenuOpening">
+                <local:GraphEditor.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Add Option Node" Click="CanvasMenu_AddOption"/>
+                        <MenuItem Header="Add SubOption Node" Click="CanvasMenu_AddSubOption"/>
+                        <MenuItem Header="Add Group Container" Click="CanvasMenu_AddGroup"/>
+                        <Separator/>
+                        <MenuItem Header="Paste" Click="CanvasMenu_Paste" InputGestureText="Ctrl+V"/>
+                    </ContextMenu>
+                </local:GraphEditor.ContextMenu>
+                <local:GraphEditor.PendingConnectionTemplate>
+                    <DataTemplate DataType="{x:Type local:GraphPendingConnectionVm}">
+                        <nodify:PendingConnection StartedCommand="{Binding StartCommand}"
+                                                  CompletedCommand="{Binding FinishCommand}"
+                                                  Style="{StaticResource PendingStyle}"/>
+                    </DataTemplate>
+                </local:GraphEditor.PendingConnectionTemplate>
+                <local:GraphEditor.ConnectionTemplate>
+                    <DataTemplate DataType="{x:Type local:GraphConnectionVm}">
+                        <local:SparkConnection Source="{Binding SourcePort.Anchor}"
+                                               Target="{Binding TargetPort.Anchor}"
+                                               Style="{StaticResource ConnectionStyle}"/>
+                    </DataTemplate>
+                </local:GraphEditor.ConnectionTemplate>
+            </local:GraphEditor>
+
+            <nodify:Minimap x:Name="Map"
+                            ItemsSource="{Binding Nodes}"
+                            ItemContainerStyle="{StaticResource MinimapItemStyle}"
+                            ViewportStyle="{StaticResource MinimapViewportStyle}"
+                            ViewportLocation="{Binding ViewportLocation, ElementName=Editor, Mode=TwoWay}"
+                            ViewportSize="{Binding ViewportSize, ElementName=Editor}"
+                            ResizeToViewport="True"
+                            Background="{DynamicResource LgMinimapBg}"
+                            BorderBrush="{DynamicResource LgPanelBorder}" BorderThickness="1"
+                            Width="220" Height="150" Margin="14"
+                            HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                            Visibility="{Binding IsChecked, ElementName=tglMinimap, Converter={StaticResource BoolToVis}}"
+                            Zoom="Map_Zoom"/>
+
+            <!-- Empty / error overlay -->
+            <Border x:Name="overlay" Background="{DynamicResource LgCanvasBg}" Visibility="Visible">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520">
+                    <TextBlock x:Name="txtOverlayTitle" Text="Loading the Logic Graph from the model…"
+                               FontSize="14" Foreground="{DynamicResource LgText}" TextAlignment="Center"/>
+                    <TextBlock x:Name="txtOverlayDetail" Margin="0,8,0,0" FontSize="11" TextWrapping="Wrap"
+                               Foreground="{DynamicResource LgTextTertiary}" TextAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+        </Grid>
+    </DockPanel>
+</UserControl>

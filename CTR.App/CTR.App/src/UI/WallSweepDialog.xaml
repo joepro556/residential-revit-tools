@@ -1,0 +1,126 @@
+<Window x:Class="CTR.App.UI.WallSweepDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Wall Sweep"
+        Width="560" SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        FontSize="12">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="Padding"  Value="12,4" />
+            <Setter Property="Margin"   Value="6,0,0,0" />
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,6,8,0" />
+        </Style>
+        <Style x:Key="LengthBox" TargetType="TextBox">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Width" Value="90" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#666" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,8">
+            <TextBlock TextWrapping="Wrap"
+                       Text="Puts a Revit wall sweep on each selected wall. It moves with its wall, is cut around doors and windows when its type says so, and is edited with Revit's own tools: Add/Remove Walls, Modify Returns, its end grips and Properties." />
+            <TextBlock x:Name="WallsText" FontWeight="SemiBold" Margin="0,8,0,0" />
+        </StackPanel>
+
+        <GroupBox Grid.Row="1" Header="Sweep" Padding="8,6">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <RadioButton x:Name="BaseRadio" Content="Base" Margin="0,0,18,0" VerticalContentAlignment="Center"
+                                 Checked="Mode_Changed" />
+                    <RadioButton x:Name="CrownRadio" Content="Crown" VerticalContentAlignment="Center"
+                                 Checked="Mode_Changed" />
+                </StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Style="{StaticResource FieldLabel}" Margin="0,0,8,0" Text="Type:" />
+                    <ComboBox Grid.Column="1" x:Name="TypeCombo" Height="24" SelectionChanged="Type_Changed"
+                              ToolTip="The project's wall sweep types, then the office library's (copied into the project when used). The type carries the profile, material and whether doors cut it." />
+                </Grid>
+                <TextBlock x:Name="TypeHint" Style="{StaticResource Hint}" />
+            </StackPanel>
+        </GroupBox>
+
+        <GroupBox Grid.Row="2" Header="Placement" Margin="0,8,0,0" Padding="8,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FieldLabel}" Margin="0,0,8,0" Text="Height:" />
+                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal">
+                    <TextBox x:Name="DistanceBox" Style="{StaticResource LengthBox}" Margin="0"
+                             ToolTip="Where the profile's origin sits, e.g. 0, 8', 96&quot;. A bare number is inches." />
+                    <ComboBox x:Name="MeasureCombo" Height="24" Width="170" Margin="8,0,0,0">
+                        <ComboBoxItem Content="above the wall's base" />
+                        <ComboBoxItem Content="below the wall's top" />
+                    </ComboBox>
+                </StackPanel>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource FieldLabel}" Text="Side:" />
+                <ComboBox Grid.Row="1" Grid.Column="1" x:Name="SideCombo" Height="24" Width="200" HorizontalAlignment="Left"
+                          Margin="0,6,0,0"
+                          ToolTip="Sides that face a room: each wall gets a sweep on whichever face has a room in front of it (both faces of a partition between two rooms).">
+                    <ComboBoxItem Content="Sides that face a room" />
+                    <ComboBoxItem Content="Interior side" />
+                    <ComboBoxItem Content="Exterior side" />
+                    <ComboBoxItem Content="Both sides" />
+                </ComboBox>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource FieldLabel}" Text="Offset from wall:" />
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="OffsetBox" Style="{StaticResource LengthBox}"
+                         ToolTip="Moves the sweep out from the wall face (+) or into it (−). A bare number is inches." />
+
+                <CheckBox Grid.Row="3" Grid.Column="1" x:Name="FlipCheck" Margin="0,8,0,0"
+                          Content="Flip the profile upside down" />
+
+                <TextBlock Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Style="{StaticResource Hint}" Margin="0,8,0,0"
+                           Text="Walls that already carry this type on that side at that height are skipped, so running it again is safe." />
+            </Grid>
+        </GroupBox>
+
+        <TextBlock Grid.Row="3" x:Name="ErrorText" Foreground="#C62828" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed" />
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="PlaceButton" Content="Place" IsDefault="True" Click="Place_Click" />
+            <Button Content="Cancel" IsCancel="True" />
+        </StackPanel>
+    </Grid>
+</Window>

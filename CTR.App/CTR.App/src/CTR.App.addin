@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>CT | Revit</Name>
+    <Assembly>CTR\CTR.App.dll</Assembly>
+    <AddInId>D5E6F7A8-9B0C-4D1E-8F2A-3B4C5D6E7F80</AddInId>
+    <FullClassName>CTR.App.Application.CtrApplication</FullClassName>
+    <VendorId>CTR</VendorId>
+    <VendorDescription>CTR | Community Tools Revit</VendorDescription>
+  </AddIn>
+</RevitAddIns>

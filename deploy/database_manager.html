@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTR Database Manager</title>
+    <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="database_manager.css">
+    <script src="common.js"></script>
+    <script src="shared_cache.js"></script>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-screen">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Connecting to Database...</div>
+</div>
+
+<!-- Main Application -->
+<div id="app" class="app-container" style="display: none;">
+
+    <!-- Tab Navigation -->
+    <div class="tab-bar">
+        <button class="tab-button" onclick="CTRCache.navigateToTab('option_graph_editor.html')">
+            🔗 Graph Visualizer
+        </button>
+        <button class="tab-button" onclick="CTRCache.navigateToTab('logic_tree.html')">
+            🌳 Logic Tree
+        </button>
+        <button class="tab-button active">
+            📊 Database Manager
+        </button>
+        <div class="tab-spacer"></div>
+        <div class="theme-toggle">
+            <span class="theme-icon">&#9728;&#65039;</span>
+            <div class="theme-toggle-switch" onclick="toggleTheme()"></div>
+            <span class="theme-icon">&#127769;</span>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="main-grid">
+
+        <!-- TOP ROW -->
+        <div class="top-row">
+
+            <!-- Tables Panel (Left Sidebar) -->
+            <div class="panel tables-panel">
+                <div class="panel-header">
+                    <h3>Tables</h3>
+                    <div class="panel-actions">
+                        <button class="icon-btn" onclick="showCreateTableDialog()" title="New Table">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <line x1="7" y1="2" x2="7" y2="12"/>
+                                <line x1="2" y1="7" x2="12" y2="7"/>
+                            </svg>
+                        </button>
+                        <button class="icon-btn" onclick="refreshTables()" title="Refresh">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M1.5 7a5.5 5.5 0 019.36-3.89M12.5 7a5.5 5.5 0 01-9.36 3.89"/>
+                                <polyline points="11 1 11 4 8 4"/>
+                                <polyline points="3 13 3 10 6 10"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="panel-search">
+                    <input type="text" id="table-search" placeholder="Filter tables..." oninput="filterTables(this.value)">
+                </div>
+                <div class="table-list" id="table-list">
+                    <!-- Tables populated by JS -->
+                </div>
+            </div>
+
+            <!-- Table Editor (Main Area) -->
+            <div class="panel editor-panel">
+                <div class="panel-header">
+                    <h3 id="editor-title">Table Editor</h3>
+                    <div class="panel-actions" id="editor-actions" style="display: none;">
+                        <button class="icon-btn" onclick="addColumn()" title="Add Column">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <rect x="1" y="1" width="12" height="12" rx="1"/>
+                                <line x1="7" y1="4" x2="7" y2="10"/>
+                                <line x1="4" y1="7" x2="10" y2="7"/>
+                            </svg>
+                            <span>Column</span>
+                        </button>
+                        <button class="icon-btn" onclick="addRow()" title="Add Row">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <rect x="1" y="1" width="12" height="12" rx="1"/>
+                                <line x1="7" y1="4" x2="7" y2="10"/>
+                                <line x1="4" y1="7" x2="10" y2="7"/>
+                            </svg>
+                            <span>Row</span>
+                        </button>
+                        <div class="action-divider"></div>
+                        <button class="icon-btn danger" onclick="deleteSelectedRows()" id="btn-delete-rows" disabled title="Delete Selected Rows">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <rect x="1" y="1" width="12" height="12" rx="1"/>
+                                <line x1="4" y1="7" x2="10" y2="7"/>
+                            </svg>
+                            <span>Row</span>
+                        </button>
+                        <button class="icon-btn danger" onclick="showDeleteColumnMenu()" id="btn-delete-col" title="Delete Column">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <rect x="1" y="1" width="12" height="12" rx="1"/>
+                                <line x1="4" y1="7" x2="10" y2="7"/>
+                            </svg>
+                            <span>Column</span>
+                        </button>
+                        <div class="action-divider"></div>
+                        <button class="icon-btn" onclick="saveTable()" title="Refresh Table">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M1.5 7a5.5 5.5 0 019.36-3.89M12.5 7a5.5 5.5 0 01-9.36 3.89"/>
+                                <polyline points="11 1 11 4 8 4"/>
+                                <polyline points="3 13 3 10 6 10"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="editor-toolbar" id="editor-toolbar" style="display: none;">
+                    <div class="toolbar-info">
+                        <span id="row-count">0 rows</span>
+                        <span class="toolbar-sep">|</span>
+                        <span id="col-count">0 columns</span>
+                        <span class="toolbar-sep">|</span>
+                        <span id="selected-count">0 selected</span>
+                    </div>
+                    <div class="toolbar-actions">
+                        <input type="text" id="quick-filter" placeholder="Quick filter..." class="toolbar-input" oninput="quickFilterRows(this.value)">
+                    </div>
+                </div>
+                <div class="editor-content" id="editor-content">
+                    <div class="empty-state">
+                        <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4">
+                            <rect x="6" y="6" width="36" height="36" rx="4"/>
+                            <line x1="6" y1="16" x2="42" y2="16"/>
+                            <line x1="6" y1="26" x2="42" y2="26"/>
+                            <line x1="6" y1="36" x2="42" y2="36"/>
+                            <line x1="18" y1="6" x2="18" y2="42"/>
+                            <line x1="30" y1="6" x2="30" y2="42"/>
+                        </svg>
+                        <h2>No Table Selected</h2>
+                        <p>Select a table from the sidebar or connect to a database to get started</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Resizable Divider -->
+        <div class="row-divider" id="row-divider">
+            <div class="divider-handle"></div>
+        </div>
+
+        <!-- BOTTOM ROW -->
+        <div class="bottom-row">
+
+            <!-- Node Generator Panel -->
+            <div class="panel generator-panel">
+                <div class="panel-header">
+                    <h3>Node Generator</h3>
+                    <div class="panel-actions">
+                        <button class="btn-sm btn-secondary" onclick="addAllTableRows()" id="btn-add-all" disabled>Add All Rows</button>
+                        <button class="btn-sm btn-primary" onclick="generateNode()" id="btn-generate" disabled>Generate</button>
+                    </div>
+                </div>
+                <div class="generator-content" id="generator-content">
+                    <div class="generator-layout">
+                        <!-- Field Picker -->
+                        <div class="field-picker">
+                            <div class="picker-controls">
+                                <div class="picker-select-group">
+                                    <label>Table</label>
+                                    <select id="gen-table-select" onchange="loadGeneratorFields()">
+                                        <option value="">Choose table...</option>
+                                    </select>
+                                </div>
+                                <div class="picker-select-group">
+                                    <label>Record</label>
+                                    <select id="gen-record-select" onchange="loadRecordValues()" disabled>
+                                        <option value="">Choose record...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="field-list" id="gen-field-list">
+                                <div class="empty-hint">Select a table and record to preview data</div>
+                            </div>
+                            <button class="btn-sm btn-accent" onclick="addRowToNode()" id="btn-add-row" disabled>Add Record</button>
+                        </div>
+                        <!-- Node Preview -->
+                        <div class="node-preview-area">
+                            <div class="preview-header">
+                                <label>Node Title</label>
+                                <input type="text" id="node-title-input" placeholder="Enter node title..." oninput="updateNodePreview()">
+                            </div>
+                            <div class="node-fields-list" id="node-fields-list">
+                                <div class="empty-hint">Add fields from the left to build your node</div>
+                            </div>
+                            <div class="preview-actions">
+                                <button class="btn-sm btn-ghost" onclick="clearNodeBuilder()">Clear All</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Node Templates Panel -->
+            <div class="panel templates-panel">
+                <div class="panel-header">
+                    <h3>Node Templates</h3>
+                    <div class="panel-actions">
+                        <button class="btn-sm btn-accent" onclick="pushToVisualizer()" id="btn-push-visualizer" disabled>
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-right:4px;">
+                                <path d="M1 6h8M7 3l3 3-3 3"/>
+                            </svg>
+                            Push to Visualizer
+                        </button>
+                    </div>
+                </div>
+                <div class="templates-content" id="templates-content">
+                    <div class="empty-hint">No templates yet. Use the Node Generator to create templates.</div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Connection Dialog -->
+<div class="modal-overlay" id="connection-dialog" style="display: none;">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h2>Database Connection</h2>
+            <button class="modal-close" onclick="closeDialog('connection-dialog')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="db-host">Host</label>
+                <input type="text" id="db-host" value="localhost" placeholder="localhost">
+            </div>
+            <div class="form-row">
+                <div class="form-group flex-2">
+                    <label for="db-port">Port</label>
+                    <input type="number" id="db-port" value="3306" placeholder="3306">
+                </div>
+                <div class="form-group flex-3">
+                    <label for="db-name">Database</label>
+                    <input type="text" id="db-name" placeholder="my_database">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="db-user">Username</label>
+                <input type="text" id="db-user" placeholder="root">
+            </div>
+            <div class="form-group">
+                <label for="db-pass">Password</label>
+                <input type="password" id="db-pass" placeholder="Enter password">
+            </div>
+            <div class="form-check">
+                <input type="checkbox" id="db-save-creds" checked>
+                <label for="db-save-creds">Remember credentials</label>
+            </div>
+            <div class="connection-status" id="dialog-status" style="display: none;"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-ghost" onclick="closeDialog('connection-dialog')">Cancel</button>
+            <button class="btn-secondary" onclick="testConnection()">Test Connection</button>
+            <button class="btn-primary" onclick="connectToDatabase()">Connect</button>
+        </div>
+    </div>
+</div>
+
+<!-- Create Table Dialog -->
+<div class="modal-overlay" id="create-table-dialog" style="display: none;">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h2>Create Table</h2>
+            <button class="modal-close" onclick="closeDialog('create-table-dialog')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="new-table-name">Table Name</label>
+                <input type="text" id="new-table-name" placeholder="e.g. wall_types">
+                <span class="form-hint">Use lowercase with underscores. No spaces.</span>
+            </div>
+            <div class="column-builder" id="column-builder">
+                <label>Columns</label>
+                <div class="column-builder-header">
+                    <span class="col-hdr-name">Name</span>
+                    <span class="col-hdr-type">Type</span>
+                    <span class="col-hdr-null">Nullable</span>
+                    <span class="col-hdr-key">Key</span>
+                    <span class="col-hdr-action"></span>
+                </div>
+                <!-- ID column (locked) -->
+                <div class="column-builder-row locked">
+                    <input type="text" value="id" disabled>
+                    <select disabled><option>INT AUTO_INCREMENT</option></select>
+                    <input type="checkbox" disabled>
+                    <select disabled><option>PRIMARY KEY</option></select>
+                    <span class="lock-icon" title="Primary key is required">&#128274;</span>
+                </div>
+                <div id="column-rows">
+                    <!-- Dynamic column rows added here -->
+                </div>
+                <button class="btn-sm btn-ghost" onclick="addColumnRow()">+ Add Column</button>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-ghost" onclick="closeDialog('create-table-dialog')">Cancel</button>
+            <button class="btn-primary" onclick="createTable()">Create Table</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Column Dialog (for existing tables) -->
+<div class="modal-overlay" id="add-column-dialog" style="display: none;">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+            <h2 id="column-dialog-title">Add Column</h2>
+            <button class="modal-close" onclick="closeDialog('add-column-dialog')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="col-name">Column Name</label>
+                <input type="text" id="col-name" placeholder="e.g. description">
+            </div>
+            <div class="form-group">
+                <label for="col-type">Data Type</label>
+                <select id="col-type">
+                    <option value="VARCHAR(255)">VARCHAR(255)</option>
+                    <option value="TEXT">TEXT</option>
+                    <option value="INT">INT</option>
+                    <option value="BIGINT">BIGINT</option>
+                    <option value="DECIMAL(10,2)">DECIMAL(10,2)</option>
+                    <option value="FLOAT">FLOAT</option>
+                    <option value="DOUBLE">DOUBLE</option>
+                    <option value="BOOLEAN">BOOLEAN</option>
+                    <option value="DATE">DATE</option>
+                    <option value="DATETIME">DATETIME</option>
+                    <option value="TIMESTAMP">TIMESTAMP</option>
+                    <option value="JSON">JSON</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-check">
+                    <input type="checkbox" id="col-nullable" checked>
+                    <label for="col-nullable">Nullable</label>
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label for="col-default">Default Value</label>
+                    <input type="text" id="col-default" placeholder="NULL">
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-ghost" onclick="closeDialog('add-column-dialog')">Cancel</button>
+            <button class="btn-primary" onclick="confirmAddColumn()">Add Column</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Dialog (reusable) -->
+<div class="modal-overlay" id="confirm-dialog" style="display: none;">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+            <h2 id="confirm-title">Confirm</h2>
+            <button class="modal-close" onclick="closeDialog('confirm-dialog')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p id="confirm-message"></p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-ghost" onclick="closeDialog('confirm-dialog')">Cancel</button>
+            <button class="btn-danger" id="confirm-action-btn">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add All Rows - Column Picker Dialog -->
+<div class="modal-overlay" id="column-picker-dialog" style="display: none;">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+            <h2>Select Columns to Include</h2>
+            <button class="modal-close" onclick="closeDialog('column-picker-dialog')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="picker-description" id="picker-description"></p>
+            <div class="picker-select-all">
+                <input type="checkbox" id="picker-select-all" checked onchange="toggleAllPickerColumns(this.checked)">
+                <label for="picker-select-all"><strong>Select All</strong></label>
+            </div>
+            <div class="column-picker-list" id="column-picker-list">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-ghost" onclick="closeDialog('column-picker-dialog')">Cancel</button>
+            <button class="btn-primary" id="btn-confirm-add-all" onclick="confirmAddAllRows()">Add All Rows</button>
+        </div>
+    </div>
+</div>
+
+<!-- Generate Node Dialog -->
+<div class="modal-overlay" id="generate-node-dialog" style="display: none;">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+            <h2>Generate Node</h2>
+            <button class="modal-close" onclick="closeDialog('generate-node-dialog')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="gen-node-name">Node Name</label>
+                <input type="text" id="gen-node-name" placeholder="e.g. STR-BED-LOFT">
+            </div>
+            <div class="form-group">
+                <label for="gen-node-desc">Description</label>
+                <input type="text" id="gen-node-desc" placeholder="e.g. Bedroom Loft Option">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-ghost" onclick="closeDialog('generate-node-dialog')">Cancel</button>
+            <button class="btn-primary" onclick="confirmGenerateNode()">Generate</button>
+        </div>
+    </div>
+</div>
+
+<script src="mysql_bridge.js"></script>
+<script src="database_manager.js"></script>
+<script src="db_revit_bridge.js"></script>
+
+</body>
+</html>

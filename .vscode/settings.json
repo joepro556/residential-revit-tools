@@ -1,0 +1,7 @@
+{
+  // Point C# Dev Kit at the real solution so it stops auto-generating a
+  // virtual "CT-Revit.sln" (from the workspace folder name) and trying to
+  // restore every discovered project. The nested CTR.App.sln contains the
+  // two projects we actually build (CTR.App + CTR.Core).
+  "dotnet.defaultSolution": "CTR.App/CTR.App.sln"
+}

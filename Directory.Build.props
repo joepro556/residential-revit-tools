@@ -1,0 +1,24 @@
+<Project>
+
+  <!-- ===========================================================================
+       CTR — shared build properties
+       ===========================================================================
+       MSBuild auto-imports the nearest Directory.Build.props by walking UP from
+       each project file. This one sits at the CT-Revit repo root, so it applies
+       to CTR.App and CTR.Core (and any future project here).
+
+       SINGLE SOURCE OF TRUTH for the product version. Bump CtrVersion below
+       and it flows everywhere:
+         • CTR.App.dll / CTR.Core.dll — Assembly / File / Product version
+         • Inno Setup installer — CTR.App.iss reads the version from the built DLL
+       =========================================================================== -->
+
+  <PropertyGroup>
+    <CtrVersion>1.4</CtrVersion>
+
+    <Version>$(CtrVersion)</Version>
+    <AssemblyVersion>$(CtrVersion)</AssemblyVersion>
+    <FileVersion>$(CtrVersion)</FileVersion>
+  </PropertyGroup>
+
+</Project>
