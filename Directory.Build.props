@@ -14,7 +14,7 @@
        =========================================================================== -->
 
   <PropertyGroup>
-    <CtrVersion>1.4</CtrVersion>
+    <CtrVersion>1.5</CtrVersion>
 
     <Version>$(CtrVersion)</Version>
     <AssemblyVersion>$(CtrVersion)</AssemblyVersion>

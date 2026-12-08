@@ -20,7 +20,7 @@ namespace CTR.App.LogicGraph.UI;
 
 internal sealed class HelpWindow : Window
 {
-    private const string OnlineHelpUrl = "http://www.optlogic.co/help/ribbon-help.html";
+    private const string OnlineHelpUrl = "https://joepro556.github.io/residential-revit-tools/help/ribbon-help.html";
 
     private sealed record Row(string Key, string Text, Brush? Swatch = null, bool Dashed = false);
     private sealed record Section(string Title, string? Intro, Row[] Rows);

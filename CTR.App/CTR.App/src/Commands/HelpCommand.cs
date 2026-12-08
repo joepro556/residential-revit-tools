@@ -19,7 +19,7 @@ namespace CTR.App.Commands;
 [Transaction(TransactionMode.ReadOnly)]
 public sealed class HelpCommand : IExternalCommand
 {
-    private const string HelpUrl = "http://www.optlogic.co/help/ribbon-help.html";
+    private const string HelpUrl = "https://joepro556.github.io/residential-revit-tools/help/ribbon-help.html";
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {

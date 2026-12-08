@@ -1,0 +1,48 @@
+name: Publish help to GitHub Pages
+
+# Publishes deploy/help as the public help site:
+#   https://joepro556.github.io/residential-revit-tools/help/ribbon-help.html
+# (the add-in's Help button opens that address). Only the help page, its icons
+# and its images go up; the help editor stays in the repo but is not published,
+# because GitHub Pages can't run the functions it saved through.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/help/**'
+      - '.github/workflows/help-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}help/ribbon-help.html
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage the help pages
+        run: |
+          mkdir -p _site/help
+          cp -r deploy/help/. _site/help/
+          rm -f _site/help/ribbon-help-editor.html
+          printf '%s\n' '<!doctype html><meta charset="utf-8"><title>CT | Revit help</title><meta http-equiv="refresh" content="0; url=help/ribbon-help.html"><a href="help/ribbon-help.html">CT | Revit help</a>' > _site/index.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

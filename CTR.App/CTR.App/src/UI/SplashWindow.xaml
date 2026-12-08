@@ -11,8 +11,10 @@
         WindowStartupLocation="Manual"
         MouseLeftButtonDown="OnMouseLeftButtonDown">
 
-    <!-- Single-cell grid: splash image fills it, version text floats in the
-         upper-right corner over the image. -->
+    <!-- Single-cell grid: splash image fills it (the window takes the image's
+         proportions in code), version text floats in the lower-right corner.
+         The bottom margin clears the see-through strip under the card in
+         Splash.png (45 of 945 px = 22 of the window's height) plus 12. -->
     <Grid>
         <Image x:Name="SplashImage"
                Stretch="Fill"
@@ -21,7 +23,7 @@
         <TextBlock x:Name="VersionText"
                    HorizontalAlignment="Right"
                    VerticalAlignment="Bottom"
-                   Margin="0,0,18,12"
+                   Margin="0,0,18,34"
                    FontSize="13"
                    FontWeight="SemiBold"
                    Foreground="#9E9E9E" />

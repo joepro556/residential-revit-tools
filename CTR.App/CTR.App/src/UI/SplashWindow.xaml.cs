@@ -4,7 +4,7 @@
 // A borderless, transparent WPF window shown briefly right after Revit's own
 // splash closes (driven from CtrApplication.ApplicationInitialized). Shows
 // Resources\Sprites\Splash.png with the running assembly version painted in the
-// upper-right corner.
+// lower-right corner.
 //
 // Dismiss triggers: a one-shot timer (auto-close after DisplaySeconds) OR a
 // left-click anywhere on the image. Both route through Dismiss(), which fades
@@ -44,7 +44,13 @@ public partial class SplashWindow : Window
 
         var image = LoadSplashImage();
         if (image != null)
+        {
             SplashImage.Source = image;
+            // Keep the artwork's own proportions: the window is 800 wide and
+            // as tall as the image needs, so any splash size shows unstretched.
+            if (image.PixelWidth > 0 && image.PixelHeight > 0)
+                Height = Width * image.PixelHeight / image.PixelWidth;
+        }
 
         Loaded += OnLoaded;
     }
@@ -166,10 +172,13 @@ public partial class SplashWindow : Window
     {
         try
         {
+            // Short form like the installer: 1.5.0.0 -> 1.5, 1.5.2.0 -> 1.5.2.
             var version = Assembly.GetExecutingAssembly().GetName().Version;
-            return version != null
-                ? $"{version.Major}.{version.Minor}.{version.Build}.{version.Revision}"
-                : string.Empty;
+            if (version == null) return string.Empty;
+            string text = $"{version.Major}.{version.Minor}.{version.Build}.{version.Revision}";
+            while (text.EndsWith(".0") && text.Split('.').Length > 2)
+                text = text[..^2];
+            return text;
         }
         catch
         {
