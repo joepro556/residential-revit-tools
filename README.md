@@ -1,10 +1,10 @@
 # CT | Revit
 
-A Revit 2025 add-in for residential design, from **CTR | Community Tools Revit**. It adds a **CT-R** tab to Revit's ribbon with tools for house options (the Logic Graph, option containers and the option solver), content, trim, wiring, keynotes, drawing packages and family checks.
+**[Help page](https://joepro556.github.io/residential-revit-tools/help/ribbon-help.html)** · **[Download the installer](https://github.com/joepro556/residential-revit-tools/releases)**
 
-- **Download:** [Releases](https://github.com/joepro556/residential-revit-tools/releases)
-- **Help:** [help page](https://joepro556.github.io/residential-revit-tools/help/ribbon-help.html), also the **Help** button on the ribbon
-- **License:** GNU AGPL v3.0, see [LICENSE](LICENSE)
+A Revit 2025 add-in for residential design, from **CTR | Community Tools Revit**. It adds a **CT-R** tab to Revit's ribbon with tools for house options (the Logic Graph, option containers and the option solver), content, trim, wiring, keynotes, drawing packages and family checks. The **Help** button on that tab opens the same help page.
+
+License: GNU AGPL v3.0, see [LICENSE](LICENSE).
 
 ## Install
 
