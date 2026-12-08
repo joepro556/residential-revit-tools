@@ -1,17 +1,83 @@
-# CTR.App Conventions
+# CT | Revit
 
-Patterns to follow when porting more tools. Keep this file short — anything that needs to be looked up regularly should land here; anything that's self-evident from the code shouldn't.
+A Revit 2025 add-in for residential design, from **CTR | Community Tools Revit**. It adds a **CT-R** tab to Revit's ribbon with tools for house options (the Logic Graph, option containers and the option solver), content, trim, wiring, keynotes, drawing packages and family checks.
+
+- **Download:** [Releases](https://github.com/joepro556/residential-revit-tools/releases)
+- **Help:** [help page](https://joepro556.github.io/residential-revit-tools/help/ribbon-help.html), also the **Help** button on the ribbon
+- **License:** GNU AGPL v3.0, see [LICENSE](LICENSE)
+
+## Install
+
+1. Close Revit.
+2. Download `CT-R_Installer_<version>.exe` from the latest release and run it. It installs for your Windows user only and needs no admin rights.
+3. The installer isn't code-signed yet, so Windows may say "Windows protected your PC". Click **More info**, then **Run anyway**. If Smart App Control is turned on, Windows blocks unsigned installers outright.
+4. Start Revit 2025 and open the **CT-R** tab.
+
+**Requirements:** Windows 10 or 11, Autodesk Revit 2025. ACA Import also needs AutoCAD Architecture.
+
+The installer puts the manifest `CTR.App.addin` in `%APPDATA%\Autodesk\Revit\Addins\2025\` and everything else in the `CTR\` folder beside it. Uninstall from **Settings › Apps › CT | Revit**.
+
+## What's on the ribbon
+
+| Panel | Tools |
+|---|---|
+| Admin | Settings · Help |
+| Project | Level Manager · Text Updater · Crop Visibility · Copy Views · Smart Filter · Create Worksets |
+| Options | Logic Graph · Schema Viewer · Purge Schema · Generate Containers · Container Boxes · Sync Containers · Option Browser · Assign Option · Assign All · Option Solver · Wall Type Mapper |
+| Content | Content Browser · Family Templates · ACA Import · Map Editor · Cab Spec · Pipe Systems · Calc Runs · 3D Wiring · Draw from Lines · Circuit Report · Flex Duct Skin |
+| Edit | Facade Join · Bake Openings · Manual Trim · Wall Sweep · Auto Trim · Edge Trim · Swap Family |
+| Layout | Auto Dimensions · Keynotes · Keynote Editor · Keynote Schedules · Base House · Option 3D Views · Align Viewports · Drawing Package |
+| Manage | Parameter Copy · Family Check |
+
+## Build from source
+
+You need Windows, the .NET 8 SDK and Revit 2025. The projects reference `RevitAPI.dll`, `RevitAPIUI.dll`, `AdWindows.dll` and `UIFramework.dll` from `C:\Program Files\Autodesk\Revit 2025`; if Revit is installed elsewhere, add `-p:RevitApiPath=<folder>` to the build.
+
+```powershell
+dotnet build CTR.App/CTR.App.sln -c Release
+```
+
+The output lands in `CTR.App/CTR.App/src/bin/Release/net8.0-windows/`. To try it in Revit, see [Running a build in Revit](#running-a-build-in-revit).
+
+**Version.** The repo-root `Directory.Build.props` holds the one version number (`CtrVersion`). It flows into both DLLs and the installer. Don't set `<Version>` in the project files.
+
+**Installer.** Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), build Release, then compile the script:
+
+```powershell
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" CTR.App\CTR.App\installer\CTR.App.iss
+```
+
+That writes `CTR.App/CTR.App/installer/Output/CTR.App.Setup-<version>.exe`; releases rename it to `CT-R_Installer_<version>.exe`. The installer packs everything in the build output's `Resources` folder, so build releases from a clean clone; an old build folder can still hold files from removed tools.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `CTR.App/CTR.App.sln` | The solution: the add-in and the Core library. |
+| `CTR.App/CTR.App/src` | The add-in (`CTR.App.dll`): ribbon, commands, WPF windows, the Logic Graph and the tools. |
+| `CTR.Core/CTR.Core/src` | The Core library (`CTR.Core.dll`): the option data model, model storage, containers, layout and the option solver. See its [README](CTR.Core/CTR.Core/src/README.md). |
+| `CTR.App/CTR.App/installer` | Inno Setup script and installer artwork. |
+| `CTR.App/CTR.App/tools/NativeGraphHarness` | Runs the Logic Graph without Revit, for tests and screenshots. |
+| `deploy/help` | The help page, published to GitHub Pages by `.github/workflows/help-pages.yml`. |
+| `deploy` (other files) | The retired browser version of the Logic Graph. The add-in doesn't use it. |
+| `Tools/OptionListConverter.html` | Browser tool that turns an option list into a Logic Graph registry. |
+
+---
+
+# Developer notes
+
+Patterns to follow when adding or changing tools. Anything that needs looking up regularly belongs here; anything that's obvious from the code doesn't.
 
 ## Adding a new ribbon button
 
 Three steps:
 
-1. **Write the command** — an `IExternalCommand` in `Commands/`. Use
+1. **Write the command**: an `IExternalCommand` in `Commands/`. Use
    `[Transaction(TransactionMode.Manual)]` and own your transactions.
-2. **Drop the icons** — `Resources/Icons/{ToolName}_32.png` and
+2. **Drop the icons**: `Resources/Icons/{ToolName}_32.png` and
    `Resources/Icons/{ToolName}_16.png`. DPI doesn't matter; the loader
    rebases everything to 96 DPI on import.
-3. **Register the button** — add one `RibbonHelper.AddPushButton<TCommand>(...)`
+3. **Register the button**: add one `RibbonHelper.AddPushButton<TCommand>(...)`
    call inside `CtrApplication.Add{Panel}Tools`.
 
 Example:
@@ -27,6 +93,10 @@ RibbonHelper.AddPushButton<MyToolCommand>(
 
 The `name` must be unique across the whole add-in (Revit uses it to
 de-duplicate on reload). Convention: `CTR_{ToolName}` with no spaces.
+
+Split buttons (`RibbonHelper.AddSplitButton`), stacks (`RibbonHelper.AddStackedItems`) and slide-outs (`panel.AddSlideOut()`) follow the same pattern; `CtrApplication.cs` has an example of each.
+
+**The help page mirrors the ribbon.** When you add, move or rename a button, update `deploy/help/ribbon-help.html` too: its panels, split buttons and slide-outs follow the ribbon's own order.
 
 ## Stateful (toggle) ribbon buttons
 
@@ -94,7 +164,7 @@ ContextualRibbonHelper.AddCloneToContextualTab(
 
 **Three things to do for each new mirror:**
 
-1. Refactor the command body into a `public static Result RunWithUiApp(UIApplication app)` on the command class. The existing `Execute` becomes a one-liner: `=> RunWithUiApp(commandData.Application);`. The `RunWithUiApp` path is what the contextual clone calls (via the `ExternalEvent`); the original `Execute` path is what the CTR-tab button calls. Both share the same body.
+1. Refactor the command body into a `public static Result RunWithUiApp(UIApplication app)` on the command class. The existing `Execute` becomes a one-liner: `=> RunWithUiApp(commandData.Application);`. The `RunWithUiApp` path is what the contextual clone calls (via the `ExternalEvent`); the original `Execute` path is what the CT-R tab button calls. Both share the same body.
 2. Stash the regular Revit `PushButton` (the source for the clone) on a static field during `OnStartup` — it comes back from `RibbonHelper.AddPushButton` / from `SplitButton.GetItems().OfType<PushButton>().FirstOrDefault(...)` for split-button children.
 3. In `ApplicationInitialized`, build the `ExternalEvent` + `RaiseExternalEventCommand` + call `ContextualRibbonHelper.AddCloneToContextualTab` with `overrideHandler:` set. Don't try to do this in `OnStartup`.
 
@@ -120,7 +190,7 @@ ContextualRibbonHelper.AddCloneToContextualTab(
 
 The DPI rebase in `RibbonIcons.Load` means **a PNG saved at 72 DPI will render identically to one saved at 96 DPI**. You don't have to think about this.
 
-Source PNGs are committed under `Resources/Icons/` in the project source tree and copied to the deploy folder by the `DeployToRevit` MSBuild target.
+Source PNGs live under `Resources/Icons/` in the project source tree. Every build copies `Resources/` into its output, and the installer packs it from there.
 
 ## WPF dialogs from a command
 
@@ -132,7 +202,12 @@ if (dialog.ShowAsRevitDialog() != true)
     return Result.Cancelled;
 ```
 
-This sets Revit's main window as the owner, so the dialog stays modal-on-top and behaves correctly on multi-monitor setups.
+This sets Revit's main window as the owner, so the dialog stays modal-on-top and behaves correctly on multi-monitor setups. Modeless windows use `ShowAsRevitModeless()` (both in `UI/DialogHelper.cs`).
+
+**Never let an exception escape a WPF event handler.** Inside Revit an unhandled exception on the UI thread ends Revit itself. `Application/ErrorGuard.cs` catches exceptions that come from our own code and shows a message instead, but handlers should still catch their own failures. Two traps that have crashed Revit before:
+
+- **Never call `Close()` inside a window's `Closing` handler.** WPF throws when `Close()` runs while the window is already closing. Post it instead: `Dispatcher.BeginInvoke(new Action(Close), DispatcherPriority.Background)`.
+- **Commit pending DataGrid edits before refreshing its collection view.** `Refresh()` throws while a row is still in edit mode.
 
 ## Modeless windows that mutate the model more than once
 
@@ -142,7 +217,7 @@ A **modal** dialog that runs Revit transactions directly works the *first* time 
 
 on the *second* run — if in between it pumped Revit's message loop (e.g. a "preview" blocker via `DispatcherFrame.PushFrame` that lets the user navigate the model). Pumping Revit's loop ends the command's original API context, so the next `Transaction.Start()` / `TransactionGroup.Start()` has nothing valid to start in. This bit the Option Solver's **Solve Preview** — it could only be previewed once per dialog open.
 
-**Rule of thumb:** if a window stays open and mutates the model more than once, make it **modeless** and route every model op through an `ExternalEvent`. Each `.Raise()` is dispatched by Revit during idle with a *fresh, valid API context*, so the op repeats fine. This is the same pattern `LogicGraphWindow` and `FamilyBrowserPane` already use.
+**Rule of thumb:** if a window stays open and mutates the model more than once, make it **modeless** and route every model op through an `ExternalEvent`. Each `.Raise()` is dispatched by Revit during idle with a *fresh, valid API context*, so the op repeats fine. The Logic Graph window and the Content Browser pane both work this way.
 
 **Wiring template:**
 
@@ -191,11 +266,15 @@ private void RunInContext(UIApplication app, ...)  // valid API context every ca
 }
 ```
 
+`DelegateExternalEventHandler` keeps a first-in, first-out queue and runs every queued op on each `Execute`, so two clicks before Revit gets idle both run.
+
 **Gotchas worth remembering:**
 
+- **Create the `ExternalEvent` in an API context.** `ExternalEvent.Create` throws when called from a WPF or WebView callback. Create it in the command's `Execute` (or in a window constructor that runs inside it) and hand it to anything opened later.
 - **Commit-then-rollback for previews.** Inside `Execute` you *can* use a `TransactionGroup`: commit the inner `Transaction` so the edits draw with the view's normal graphics (Revit draws *uncommitted* edits with a selected/wireframe "edit-pending" highlight — that was the second Solve Preview bug), block on the preview window, then `TransactionGroup.RollBack()` to undo. The whole group lives in one `Execute` — a `TransactionGroup` **cannot** span multiple `ExternalEvent.Execute` calls.
 - **Don't close the window synchronously inside `Execute`** if `Closed` disposes the `ExternalEvent` — you'd be disposing the event mid-dispatch. Defer with `Dispatcher.BeginInvoke(...)` so the close runs after `Execute` unwinds (see `OptionSolverDialog.RunSolveInContext`).
 - **App-level calls are exempt.** `Document.Save` / `SaveAs` / `Application.OpenAndActivateDocument` still need a valid context (so keep them inside `Execute`), but they don't need a transaction. Pure property *reads* (`doc.IsModified`, `doc.PathName`) are fine from the click handler.
+- **Revit steals keys from modeless windows.** Revit's message loop checks every key press against its own shortcuts before a modeless WPF window sees it, so Delete, Esc or Ctrl+Z can run Revit commands instead. `UI/KeyboardMessageGuard.cs` hands key presses aimed at the window straight to it; install it in `OnSourceInitialized` and dispose it in `OnClosed` (the Logic Graph window does).
 
 ## Launching templates (start-screen / zero-doc UI)
 
@@ -237,9 +316,11 @@ using Visibility = System.Windows.Visibility;         // vs DB.Visibility
 
 `Categories` (DB) collides with our own `CTR.Core.Schema.OptionCategories` in Core — already renamed there for the same reason. Other Revit types to watch for in WPF code: `View`, `Color`, `Document`. Alias as needed.
 
+The add-in project also enables Windows Forms (for one color picker), and its implicit `System.Windows.Forms` / `System.Drawing` usings are removed in the csproj for the same reason. Write those types fully qualified.
+
 ## Storage access
 
-Every command that reads or writes CTR data goes through
+Every command that reads or writes the option data goes through
 `CTR.Core.Storage.ILogicGraphStorage`:
 
 ```csharp
@@ -258,102 +339,47 @@ Use the typed API when you need strong types (e.g. the Solver). Use
 Read methods do NOT need a transaction. Write methods (`Save`, `Set*`,
 `Update*`, `Delete*`, `SaveJson`) DO. Caller owns the transaction.
 
-## Logic Graph web UI
+**Turning JSON into text: use `JsonNodeText`.** Call `ToIndentedJson()` / `ToCompactJson()` (in `CTR.Core/src/Storage/JsonNodeText.cs`), never `JsonNode.ToJsonString(...)`. Another add-in loaded into the same Revit can switch off reflection-based `System.Text.Json`, and then `ToJsonString` throws.
 
-Single-Page App shell. `index.html` is the only page C# navigates to; it holds all four tabs as `<section data-tab="graph|tree|database|actions">` blocks. The per-tab HTML files (`option_graph_editor.html`, `logic_tree.html`, etc.) still live under `Resources/Web/` for browser-only preview but are NOT loaded in Revit.
+**Names from before the rename.** The add-in was renamed, and models and settings written by older versions carry the old names: a different ExtensibleStorage schema, element stamps, a settings folder. `CTR.Core/src/Compat/LegacyNames.cs` is the one file that spells them. Old names are read, converted the first time something is saved, and never written. A new stored name goes in its CTR form only.
 
-**Tab navigation:**
-- `App.activateTab(name)` — never `window.location.href`. Persists the active tab in `localStorage.ctr-active-tab`.
-- Each tab registers `window.Tabs.{Graph|Tree|Database|Actions} = { init, onActivate }`. `init` runs once on first activation; `onActivate` runs every time and is where a tab refreshes its in-memory state from localStorage (so changes made in sibling tabs are visible).
-- Switching tabs flushes the outgoing tab's state via `CTRCache.runTabSave(outgoingTab)`. During the flush, `CTRCache._flushing` is true and `markDirty` is suppressed — without that flag the flush itself would re-dirty the section.
+## Logic Graph
 
-**CSS — two layers:**
+The Logic Graph window (`LogicGraph/UI/LogicGraphWindow`) is native WPF with three tabs:
 
-```html
-<link rel="stylesheet" href="common.css">           <!-- always first -->
-<link rel="stylesheet" href="{tab_name}.css">       <!-- per-tab overrides -->
-```
+| Tab | Panel | What it does |
+|---|---|---|
+| Logic Graph | `LogicGraph/Native/GraphPanel` | Node editor for options, values, groups and their connections. The canvas is [Nodify](https://github.com/miroiu/nodify) 7.3.0 (MIT; pinned, because 7.x minors still break things). |
+| Logic Tree | `LogicGraph/Native/TreePanel` | The same graph as a parent → child tree, with drag and drop from [gong-wpf-dragdrop](https://github.com/punker76/gong-wpf-dragdrop) 4.0.0 (BSD-3). |
+| Action Builder | `LogicGraph/UI/ActionBuilderPanel` | Records model edits as actions on an option value (`LogicGraph/Handlers/ActionRecorder.cs`). |
 
-`common.css` holds theme variables (light + dark), tab-bar, theme-toggle, panel base, button system (one shape applied to all `.btn*`, color variants only set bg/border/text), modal-overlay base, toast container, save-bar, scrollbar. Anything used by 2+ tabs goes here. It defines both canonical (`--bg-app` / `--bg-panel`) and legacy aliases (`--bg-primary` / `--border-primary`) for backward compat with the Graph Visualizer.
+Third-party notices ship in `Resources/Licenses/`. The old WebView2/HTML version of the Logic Graph is retired; the add-in no longer uses WebView2 at all.
 
-**CSS class collisions across tabs.** All four tabs share one DOM and one cascade now, so a generic class name (`.tree-values`, `.table-item`, `.main-content`) can collide. Two fixes, in order of preference:
-1. Rename in one tab if it's truly tab-specific (e.g. Logic Tree's `.main-content` → `.tree-main`).
-2. Scope the loser with a parent selector (e.g. Graph's right-sidebar option list uses `#right-sidebar .tree-values` so it can't bleed onto the Logic Tree's value rows).
+**The JSON is the model.** `GraphRegistryReader` builds the view models from the registry JSON stored in the model, and each node, group and connection keeps its own JSON object. Every edit goes through `GraphEditSession`: it changes the working JSON, then `Commit()` exports it and rebuilds the view models through the reader, so statuses and colours always recompute the same way a load does. Undo and redo are snapshots of that JSON. The Logic Tree tab shares the graph's session: one working copy, one undo stack, one Save.
 
-A subtler variant: when a per-tab CSS file overrides a rule for **shared chrome** (e.g. `logic_tree.css` setting `.toast-container { bottom: ...; flex-direction: column-reverse; }`), the override leaks globally because the toast container lives at body scope, not inside the Tree section. Scope tab-specific tweaks to a parent like `[data-tab="tree"]` or move them out of the tab's CSS file.
+**Save touches only the graph's sections.** `GraphRegistryWriter.Export` plus `MergeIntoStored` replace `Options`, `SubOptions`, `Groups` and `GraphLayout`, plus the `Categories`, `Locations` and `TreeRoots` catalogues, in the stored data. Actions, containers and settings are left alone. The Action Builder saves the actions itself.
 
-**Selection states vs `!important` accent-bar rules.** Node accent bars (`.graph-node.dependent`, `.has-and`, `.has-or`, `.required`) hard-set `box-shadow: ... !important` to force the colored bar to win. Anything that paints over the box-shadow on selection (the yellow `.selected` glow) must also use `!important` or it stays invisible on those node states. Symptom: clicking a dependent node enables toolbar buttons but no visual selection — that's an unflagged `!important` collision.
+**Revit access.** The panels never call the Revit API directly. Anything that reads or changes the model (load, save, the per-value census of groups, elements and actions, selecting groups, opening views) is a queued op on a `DelegateExternalEventHandler`, bound to the document the window was opened on. The census refreshes after load and save, and shortly after the model changes (a debounced `DocumentChanged`).
 
-**Inline SVG over Unicode glyphs for icons.** Unicode symbols (`☰`, `⊞`, `⊙`) render with grid-aligned bitmap fonts at small sizes and look pixelated in WebView2 at non-100% DPI. Inline SVGs with `stroke="currentColor"` scale crisply, inherit theme colors automatically, and don't depend on the host's emoji/symbol font. Standard recipe:
+**Theme and zoom.** `LgPalette` holds the light and dark palettes for all three tabs. The theme and each tab's zoom are remembered in `%APPDATA%\CTR\Revit\LogicGraphUi.json`.
 
-```html
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-     stroke="currentColor" stroke-width="2" stroke-linecap="round"
-     stroke-linejoin="round" aria-hidden="true">
-    <!-- paths/lines here -->
-</svg>
-```
+**Offline harness.** `CTR.App/CTR.App/tools/NativeGraphHarness` runs the graph code without Revit. Build the add-in in Debug first (the harness references `src/bin/Debug`), then build the harness and run its exe:
 
-Keep `viewBox="0 0 24 24"` (matches Lucide / Feather / Heroicons coordinate space) and use `width`/`height` to size for the slot.
+| Command | What it does |
+|---|---|
+| `edit <registry.json> <script.txt> <out.json>` | Drives `GraphEditSession` with a line script and checks the `expect-*` lines; exits non-zero on a mismatch. The `edit_script*.txt` files are the regression scripts, and each names its sample registry in its first lines, e.g. `edit registry_layout.json edit_script.txt out.json`. |
+| `roundtrip <registry.json> <out.json>` | Reads a registry and writes it back out. `verify/` holds a frozen copy of the retired web editor and the scripts used to check that the native save matches what the web editor wrote. |
+| `render`, `rendertree`, `renderhelp` | Renders the graph panel, tree panel or help window to a PNG. |
 
-**Infinite canvas grid pattern.** Painting the grid on the inner content layer caps it at whatever size that layer was sized to (currently `.canvas-inner` is 20000×20000 — large but finite). Instead, paint the grid on the *static viewport* (`.graph-canvas`) and sync `background-position` + `background-size` with the canvas pan/zoom inside `updateCanvasTransform()`. The viewport is always visible no matter how far the user pans, so the grid appears infinite while still scrolling with world coordinates.
+The header of `Program.cs` documents every script command.
 
-**JS — same two-layer pattern:**
+## Help page
 
-```html
-<script src="common.js"></script>          <!-- always first -->
-<script src="shared_cache.js"></script>    <!-- cross-tab state, second -->
-<script src="app.js"></script>             <!-- SPA shell controller -->
-<!-- ...per-tab JS at end of body -->
-```
+`deploy/help/ribbon-help.html` is the help page the ribbon's Help button opens. It's one self-contained HTML file plus `icons/` and `img/`. Pushing a change under `deploy/help/` to `main` republishes it to GitHub Pages through `.github/workflows/help-pages.yml`.
 
-`common.js` holds `toggleTheme`, `showToast`, `isWebView2`, `sendToRevit`, `hideLoadingScreen`. `shared_cache.js` holds cross-tab state (dirty tracking, propagation of rename/delete, C# close-check hooks). `app.js` holds the SPA controller (`App.activateTab`, `App.setConnectionInfo`, `App.tabReload` / `App.tabSave`, save-bar visibility, connection chip).
+`deploy/help/ribbon-help-editor.html` is a visual editor for that page. It isn't published, and its Save no longer works because the server functions it saved through are gone. Edit the HTML directly for now.
 
-**Per-tab JS must be IIFE-wrapped** with explicit `Object.assign(window, {...})` exports:
-
-```js
-(function() {
-    'use strict';
-    // ...module code...
-    function selectTable(name) { ... }      // private by default
-
-    // Public API — anything referenced from inline onclick/oncontextmenu/
-    // onchange in HTML (static OR generated via template strings), or from
-    // sibling tabs, must be exported. Inline handlers resolve names against
-    // `window`, NOT lexical scope.
-    Object.assign(window, {
-        selectTable: selectTable,
-        showTableContextMenu: showTableContextMenu,
-        // ...
-    });
-
-    window.Tabs = window.Tabs || {};
-    window.Tabs.Database = { init: initApp, onActivate: refreshFromStorage };
-})();
-```
-
-The IIFE wrap is what prevents cross-tab `let`/`var` collisions that would silently abort whole scripts at load time. **Exception:** `option_graph_editor.js` is intentionally NOT IIFE-wrapped because `database_integration.js` and `option_graph_editor_enhancements.js` patch its top-level functions (`renderAll`, `pushUndo`, etc.). Don't wrap it without also reworking the patchers.
-
-**Symptom of a missing export:** hover styles work, clicks do nothing. The element's `onclick="foo()"` references a name that's trapped inside the IIFE. Grep for inline handlers in both `index.html` AND dynamically-emitted template strings inside the tab's JS — both have to be in the export list.
-
-**WebView2 bridge — multi-tab dispatcher.** C# reads `Resources/Web/interop_bridge.js` from disk and injects it via `ExecuteScriptAsync` on `NavigationCompleted`. In SPA mode the bridge IS the canonical `window.receiveFromRevit` — a dispatcher that fans every C#-pushed `receiveFromRevit(data)` out to every tab that exposes a handler:
-
-- Graph: `loadFromRegistry(data)` (top-level fn)
-- Database: `DB.handleRevitData(data)`
-- Action Builder: `ActionBuilder.handleRevitData(data)`
-
-The bridge marks itself with `window.receiveFromRevit._isCtrDispatcher = true`. Per-tab bridges (`db_revit_bridge.js`, `action_builder.js`) take over `window.receiveFromRevit` directly ONLY if no dispatcher is present (i.e., standalone browser preview of a single tab page). This pattern means each tab can be opened standalone for development *and* coexist in the SPA without scripts stomping each other.
-
-When adding a new tab that needs to receive data from C#, expose `MyTab.handleRevitData = ...` and add a fan-out call to it in `interop_bridge.js`.
-
-**Bridge-injection timing.** `NavigationCompleted` fires after all scripts execute and after `window.load`. So per-tab scripts will briefly own `window.receiveFromRevit` before the dispatcher takes over. Anything that *re-asserts* on `load` must check `!window.receiveFromRevit._isCtrDispatcher` first, or it'll clobber the dispatcher.
-
-## Deploy
-
-**Shipping builds** go through the Inno Setup script `CTR.App/CTR.App/installer/CTR.App.iss`
-(build Release, run `iscc`, rename the output to `CT-R_Installer_<ver>.exe`, zip). The version comes
-from `Directory.Build.props` (`CtrVersion`) at the repo root and flows into both DLLs and the
-installer. `installer\Output\` is gitignored.
+## Running a build in Revit
 
 **Day-to-day testing** uses a hand-edited "dev" manifest at `%APPDATA%\Autodesk\Revit\Addins\2025\CTR.App.addin`
 whose `<Assembly>` points straight at `src\bin\<Config>\net8.0-windows\CTR.App.dll`, so a plain
@@ -363,18 +389,11 @@ whose `<Assembly>` points straight at `src\bin\<Config>\net8.0-windows\CTR.App.d
 the add-ins folder (manifest at `Addins\2025\`, everything else under `Addins\2025\CTR\`):
 
 ```powershell
-dotnet build CTR.App.csproj -c Release -p:DeployToRevit=true
+dotnet build CTR.App/CTR.App/src/CTR.App.csproj -c Release -p:DeployToRevit=true
 ```
 
 It never runs on its own, and it OVERWRITES the manifest — so it is mutually exclusive with the dev
 manifest above. Close Revit before building or the file copy will fail with "in use" — Revit holds an
 exclusive lock on `CTR.App.dll` while it's loaded.
 
-**Hot-reload web assets while Revit is running.** When the change is JS/CSS/HTML only (no C# touched), there's no need to close Revit and rebuild. The C# host reads the bridge and HTML from disk at navigation time via `File.ReadAllTextAsync`, so just `cp` the modified file straight into the deployed `Resources\Web\` folder:
-
-```powershell
-cp "src\Resources\Web\option_graph_editor.js" `
-   "$env:APPDATA\Autodesk\Revit\Addins\2025\CTR\Resources\Web\option_graph_editor.js"
-```
-
-Then close + reopen the Logic Graph window (or any other WebView2-hosted window) and the new asset loads. The source tree in `src/` is the source of truth — remember to also rebuild later so the deployed copies stay in sync with the project output.
+**Shipping builds** go through the installer; see [Build from source](#build-from-source).

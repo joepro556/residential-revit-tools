@@ -1,83 +1,54 @@
 # CTR.Core
 
-Foundation class library for the CTR Revit add-in. Owns the
-ExtensibleStorage schema, typed CRUD over the CTR JSON document,
-the Option Solver engine, and the shared helpers (units, categories,
-value codes, settings, logging) that every CTR tool depends on.
+The foundation library for the CT | Revit add-in. It owns the ExtensibleStorage schema, typed reads and writes of the option data stored in each model, the option containers and their layout, the option solver, and shared helpers (units, value codes, settings, logging) that the tools depend on.
 
-This project is a **class library** — it does not register a ribbon
-or implement `IExternalApplication`. The add-in (`CTR.App`)
-references Core via `<ProjectReference>` and supplies the
-`IExternalApplication`.
+This project is a **class library**: it registers no ribbon and doesn't implement `IExternalApplication`. The add-in (`CTR.App`) references Core through a `<ProjectReference>` and supplies the `IExternalApplication`.
 
 ## Project layout
 
 ```
-CTR.Core/
-├── CTR.Core.sln
-└── CTR.Core/
-    └── src/
-        ├── CTR.Core.csproj
-        │
-        ├── Schema/                 ← The data model (POCOs + constants)
-        │   ├── SchemaConstants.cs      Schema GUID, names, section keys
-        │   ├── OptionCategories.cs     STR/CAB/PLB/...
-        │   └── LogicGraphData.cs       Root document + every nested type
-        │
-        ├── Storage/                ← ExtensibleStorage I/O
-        │   ├── ExtensibleStorageManager.cs   Raw JSON read/write (the schema owner)
-        │   ├── ILogicGraphStorage.cs         Typed interface (mockable)
-        │   └── LogicGraphStorage.cs          Default implementation
-        │
-        ├── Solver/                 ← Option Solver pipeline
-        │   ├── ISolver.cs              Top-level Solve() contract
-        │   ├── SolverEngine.cs         Validate → Expand → Execute
-        │   ├── ActionExecutor.cs       Add/Move/Trim/Change/Swap/Remove
-        │   └── SolverResult.cs         Results / Errors / Logs
-        │
-        ├── Settings/               ← Settings service
-        │   ├── ISettingsService.cs
-        │   └── SettingsService.cs       Model + local-override merge
-        │
-        └── Common/                 ← Cross-cutting helpers
-            ├── Units.cs                Revit feet ↔ mm
-            ├── ValueCodes.cs           "STR-BED-LOFT" + "Bedroom 6" → "str-bed-loft__bedroom-6"
-            └── ICtrLogger.cs       Logging abstraction
+CTR.Core/CTR.Core/src/
+├── CTR.Core.csproj
+│
+├── Schema/        The data model
+│   ├── SchemaConstants.cs      Schema GUID, names, section keys, SchemaVersion
+│   ├── OptionCategories.cs     STR / CAB / PLB / ...
+│   └── LogicGraphData.cs       Root document and every nested type
+│
+├── Storage/       ExtensibleStorage I/O
+│   ├── ExtensibleStorageManager.cs   Raw JSON read/write (owns the schema)
+│   ├── ILogicGraphStorage.cs         Typed interface
+│   ├── LogicGraphStorage.cs          Default implementation
+│   └── JsonNodeText.cs               JsonNode → text without JsonSerializer
+│
+├── Containers/    Option containers: boxes, views, census, re-association
+├── Layout/        Where generated containers go
+├── Solver/        Option solver pipeline, Base House, option 3D views
+├── Settings/      Settings service (model settings + local overrides)
+├── Compat/        Names from before the rename (read-only)
+└── Common/        Units, value codes, logging
 ```
 
 ## Compatibility contract (do not break)
 
-These constants are baked into existing Revit project files. Changing any
-of them is a one-way migration — bump `SchemaVersion` instead.
+These identifiers are stored inside Revit project files. Changing one strands the data in every existing model, so bump `SchemaVersion` and migrate instead.
 
 | Identifier        | Value                                  |
 |-------------------|----------------------------------------|
-| Schema GUID       | F1E2D3C4-B5A6-4789-9ABC-DEF012345678   |
-| Schema name       | CTRLogicGraphStorage               |
-| DataStorage name  | CTR_LogicGraph                     |
+| Schema GUID       | 5a491012-a678-4a88-ba3f-1209c91d916a   |
+| Schema name       | CTRLogicGraphStorage                   |
+| DataStorage name  | CTR_LogicGraph                         |
 | Field name        | LogicGraphDataJson                     |
-| Vendor ID         | CTR                                |
+| Vendor ID         | CTR                                    |
+
+Models saved before the product was renamed carry an older schema (GUID F1E2D3C4-B5A6-4789-9ABC-DEF012345678) under the old names, which are kept in `Compat/LegacyNames.cs`. `ExtensibleStorageManager` reads the current store first and falls back to the old one; the first save writes the current store and deletes the old one. Revit refuses a changed schema name or vendor under an existing GUID, which is why the rename needed a new GUID.
 
 ## Transaction rules
 
-- `Load*`, `Get*`, `Has*` — **no transaction**, no model changes.
-- `Save`, `Set*`, `Update*`, `Delete*` — **transaction REQUIRED**.
-  Caller owns the transaction lifecycle.
-- The `Solve()` pipeline mutates the model — caller must wrap it.
+- `Load*`, `Get*`, `Has*`: **no transaction**, no model changes.
+- `Save`, `Set*`, `Update*`, `Delete*`: **transaction required**. The caller owns the transaction.
+- The solver mutates the model, so the caller wraps it.
 
-## Status
+## Typed loads
 
-Draft — schema/storage/settings/solver-engine are complete and compileable;
-`SolverEngine.ExpandRequiredChildren` is a pass-through stub awaiting the
-GraphLayout connection-reading pass. Action executor is fully ported
-from `lib/action_executor.py`.
-
-## Resolved issues
-
-- **Typed `Load()` numeric drift (fixed 2026-05-02).** mm-typed integer
-  fields on `ContainerData`, `ContainerSettingsData`, and `OptionValue`
-  were relaxed to `double` so JSON values written with fractional precision
-  by the visualizer round-trip cleanly. `Load()` now throws
-  `InvalidOperationException` on parse failure instead of silently
-  returning null — failures are loud. Use `LoadAsJson()` for tools that
-  don't need typed access (e.g. PurgeSchema).
+mm-based fields on `ContainerData`, `ContainerSettingsData` and `OptionValue` are `double`, so values written with fractional precision round-trip cleanly. `Load()` throws `InvalidOperationException` when the stored JSON can't be parsed instead of returning null. Use `LoadAsJson()` for tools that don't need typed access (for example Purge Schema).
